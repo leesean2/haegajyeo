@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Viewer from "../../../components/Viewer.tsx";
-import { answers, claimsOf, places, profile, questionUrl, rows, shareImage } from "../../../lib/data.ts";
+import { all, answers, claimsOf, profile, questionUrl, rows, shareImage } from "../../../lib/data.ts";
 import { months, seaText } from "../../../lib/view.ts";
 
 export const dynamicParams = false;
-export const generateStaticParams = () => places.map((p) => ({ id: p.id }));
+export const generateStaticParams = () => all.map((p) => ({ id: p.id }));
 type Props = { params: Promise<{ id: string }> };
-const find = async (params: Props["params"]) => { const { id } = await params; return places.find((p) => p.id === id)!; };
+const find = async (params: Props["params"]) => { const { id } = await params; return all.find((p) => p.id === id)!; };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await find(params);
@@ -29,6 +29,7 @@ export default async function Page({ params }: Props) {
       <Viewer key={p.id} spot={{ ...p, rows: rows(p.id) }} date={answers.at} />
       <section>
         <h2>AI가 말한 {p.name}의 노을</h2>
+        {claims.length > 8 && <p className="meta">문장 {claims.length}개 중 최근 8개입니다.</p>}
         <ul className="talk">
           {claims.slice(0, 8).map((c, i) => (
             <li key={i}>

@@ -31,6 +31,9 @@ export function sunset(day: string, lat: number, lon: number) {
 export const hm = (t: Date) => t.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
 export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
+// 휴대폰 나침반은 자석 북쪽 기준이다. 국내 편각은 서쪽 약 8~9도.
+export const trueNorth = (magnetic: number) => (magnetic - 8.5 + 360) % 360;
+
 /** deviceorientationabsolute 값에서 휴대폰 뒷면이 향하는 방위 */
 export function heading(alpha: number, beta: number, gamma: number) {
   const z = alpha * rad, x = beta * rad, y = gamma * rad;

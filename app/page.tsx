@@ -15,7 +15,7 @@ export default function Home() {
       <Viewer spot={{ ...top, rows: rows(top.id) }} date={answers.at} />
       <section>
         <h2>AI가 노을을 말한 {places.length}곳</h2>
-        <p className="meta">AI 답 {answers.total}편 중 {answers.mentioned}편이 노을을 말했고, 계절까지 말한 것은 {answers.seasoned}편입니다. ({answers.weeks.at(-1)} ~ {answers.weeks[0]} 주 측정)</p>
+        <p className="meta">AI 답 {answers.total}편 중 {answers.mentioned}편이 노을을 말했습니다. ({answers.weeks.at(-1)} ~ {answers.weeks[0]} 주 측정)</p>
         <ul className="rows">
           {ranked().map((p) => (
             <li key={p.id}>

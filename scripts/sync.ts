@@ -1,7 +1,7 @@
 // GenRank.com API v2에서 여행지 답을 받아, 노을을 말한 문장과 그 장소를 data/answers.json에 저장한다.
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { calls, get, NotFound } from "../lib/genrank.ts";
-import { about, quote, SEASON, SUNSET } from "../lib/claims.ts";
+import { about, quote, SUNSET } from "../lib/claims.ts";
 import type { Answers, Claim, Place } from "../lib/types.ts";
 
 const QUESTIONS = ["travel-beaches-best-general", "travel-beaches-best-general-2", "beaches-families-ko", "travel-islands-best-general",
@@ -27,7 +27,7 @@ const names = Object.fromEntries(models.map((m) => [m.model_id, m.name]));
 
 const questions = new Map<string, string>();
 const claims: Claim[] = [];
-let total = 0, mentioned = 0, seasoned = 0;
+let total = 0, mentioned = 0;
 for (const w of weeks) for (const q of QUESTIONS) {
   let r: Result;
   try { r = await get<Result>(`/questions/${q}/results`, { week: w }, true); }
@@ -39,7 +39,6 @@ for (const w of weeks) for (const q of QUESTIONS) {
     const lines = x.response_text.split("\n").filter((l) => SUNSET.test(l));
     if (!lines.length) continue;
     mentioned++;
-    if (lines.some((l) => SEASON.test(l))) seasoned++;
     for (const p of places) {
       const line = lines.find((l) => about(l, p, places));
       if (line) claims.push({ place: p.id, q, w, m: names[x.model_id], line: quote(line) });
@@ -48,5 +47,5 @@ for (const w of weeks) for (const q of QUESTIONS) {
 }
 if (!claims.length) throw new Error("노을 문장이 없어 지난 자료를 그대로 둡니다.");
 
-await save({ at: new Date().toISOString().slice(0, 10), weeks, questions: Object.fromEntries(questions), total, mentioned, seasoned, claims });
-console.log(`답 ${total}편, 노을 ${mentioned}편, 계절까지 ${seasoned}편, 장소 문장 ${claims.length}건 (호출 ${calls}건)`);
+await save({ at: new Date().toISOString().slice(0, 10), weeks, questions: Object.fromEntries(questions), total, mentioned, claims });
+console.log(`답 ${total}편, 노을 ${mentioned}편, 장소 문장 ${claims.length}건 (호출 ${calls}건)`);

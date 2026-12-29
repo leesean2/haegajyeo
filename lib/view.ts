@@ -15,6 +15,9 @@ export function evening(day: string, lat: number, lon: number, profile: Point[])
 
 export const WHERE = { "바다": "바다로", "낮은 땅": "낮은 땅 너머로", "산·섬": "산·섬 뒤로" } as const;
 
+/** 지형을 계산한 방위(AZ, 200~340도)인지 */
+export const known = (az: number) => { const a = ((az % 360) + 360) % 360; return a >= 200 && a <= 340; };
+
 /** 고른 달의 15일. 이미 지났으면 내년이다. month 0은 오늘. */
 export function dayOf(now: string, month: number) {
   if (!month) return now;

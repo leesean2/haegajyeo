@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heading, hm, sunset, vanish } from "../lib/sun.ts";
+import { heading, hm, sunset, trueNorth, vanish } from "../lib/sun.ts";
 import { horizon, kind } from "../lib/terrain.ts";
-import { dayOf, inKorea, seaText } from "../lib/view.ts";
-import { about, quote, SEASON, SUNSET } from "../lib/claims.ts";
+import { dayOf, inKorea, known, seaText } from "../lib/view.ts";
+import { about, quote, SUNSET } from "../lib/claims.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
   const s = sunset("2026-12-29", 37.5665, 126.978);
@@ -41,9 +41,9 @@ test("바다로 지는 달을 말로", () => {
   assert.equal(seaText(Array(12).fill("산·섬")), "달마다 15일을 보면, 바다로 지는 달이 없습니다.");
 });
 
-test("AI 문장에서 노을과 계절을 찾고 링크를 지운다", () => {
+test("AI 문장에서 노을을 찾고 링크를 지운다", () => {
   assert.ok(SUNSET.test("해 질 무렵 풍경") && SUNSET.test("서해 낙조") && !SUNSET.test("일출 명소"));
-  assert.ok(SEASON.test("겨울에는 섬 뒤로") && !SEASON.test("노을이 예뻐요"));
+  assert.ok(!SUNSET.test("마음이 편안해지는 곳") && !SUNSET.test("혼잡해질 수 있어요") && SUNSET.test("해질녘") && SUNSET.test("섬 너머로 해지는 모습"));
   assert.equal(quote("- **꽃지** 낙조 ([a.com](https://a.com/x))[3]"), "꽃지 낙조");
 });
 
@@ -63,4 +63,13 @@ test("지난 날짜는 고르지 않고, 국내 위치만 받는다", () => {
   assert.equal(dayOf("2026-12-01", 12), "2026-12-15");
   assert.equal(dayOf("2026-12-29", 6), "2027-06-15");
   assert.ok(inKorea(37.5665, 126.978) && inKorea(33.25, 126.56) && !inKorea(35.68, 139.76));
+});
+
+test("계산한 방위만 안다", () => {
+  assert.ok(known(200) && known(340) && known(270) && !known(90) && !known(10) && !known(199));
+});
+
+test("자석 북쪽 값은 실제 북쪽보다 8.5도 크다", () => {
+  assert.equal(trueNorth(249.5), 241);
+  assert.equal(trueNorth(3), 354.5);
 });
