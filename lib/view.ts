@@ -26,8 +26,9 @@ export function morning(day: string, lat: number, lon: number, profile: Point[])
 export const RISE = { "바다": "바다에서", "낮은 땅": "낮은 땅 너머에서", "산·섬": "산·섬 위로" } as const;
 
 export const newYearDay = (now: string) => (now.slice(5) === "01-01" ? now : `${+now.slice(0, 4) + 1}-01-01`);
-/** 다음에 볼 해돋이 날짜(KST). 낮 12시가 지나면 내일이다. */
-export const nextRise = (now: Date) => new Date(now.getTime() + 21 * 3600_000).toISOString().slice(0, 10);
+/** 오늘(KST) 해가 이미 지거나 떴으면 내일 날짜. now는 지금 시각(밀리초)이다. */
+export const upcoming = (today: string, now: number, gone: (day: string) => Date) =>
+  gone(today).getTime() >= now ? today : new Date(Date.parse(`${today}T12:00:00+09:00`) + 864e5).toISOString().slice(0, 10);
 
 export const WHERE = { "바다": "바다로", "낮은 땅": "낮은 땅 너머로", "산·섬": "산·섬 뒤로" } as const;
 

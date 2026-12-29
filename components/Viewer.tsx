@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { coords, found, fromHash, searchUrl, toHash, type Found } from "../lib/find.ts";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
-import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise, points, RISE, seaText, WHERE } from "../lib/view.ts";
+import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, points, RISE, seaText, upcoming, WHERE } from "../lib/view.ts";
 
 // 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
 const spanOf = (width: number) => (width >= 900 ? 110 : 50);
@@ -33,7 +33,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const [month, setMonth] = useState(0);
   const [rise, setRise] = useState(!!first.rise);
   const [newYear, setNewYear] = useState(false);
-  const [morningDay, setMorningDay] = useState(date);
+  const [clock, setClock] = useState(0); // 화면을 연 시각. 0은 아직 모름
   const [look, setLook] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState("");
@@ -53,7 +53,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   useEffect(() => {
     const t = today();
     setNow(t);
-    setMorningDay(nextRise(new Date()));
+    setClock(Date.now());
     // 연말에는 새해 첫 해를 먼저 보여 준다
     setNewYear(t.slice(5, 7) === "12" || t.slice(5) === "01-01");
     const h = new URLSearchParams(location.hash.slice(1));
@@ -70,8 +70,10 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
 
   const year = +now.slice(0, 4);
   const first1 = rise && newYear;
-  const day = first1 ? newYearDay(now) : dayOf(rise && !month ? morningDay : now, month);
   const sky = rise ? morning : evening;
+  // 해가 이미 지거나 뜬 뒤에 열면 내일 것을 보여 준다
+  const soon = useMemo(() => upcoming(now, clock, (d) => sky(d, spot.lat, spot.lon, points(spot.rows)).gone), [now, clock, spot, sky]);
+  const day = first1 ? newYearDay(now) : dayOf(soon, month);
   const words = rise ? RISE : WHERE;
   const event = rise ? "해돋이" : "해넘이";
   const profile: Point[] = points(spot.rows);
@@ -79,7 +81,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const e = useMemo(() => sky(day, spot.lat, spot.lon, points(spot.rows)), [day, spot, sky]);
   const path = useMemo(() => Array.from({ length: 51 }, (_, i) => position(new Date(e.gone.getTime() + (rise ? i * 3 : i * 3 - 150) * 60_000), spot.lat, spot.lon)), [e, spot, rise]);
   const center = look ?? e.az;
-  const label = first1 ? "1월 1일" : month ? `${month}월 15일` : rise && morningDay !== now ? "내일" : "오늘";
+  const label = first1 ? "1월 1일" : month ? `${month}월 15일` : soon !== now ? "내일" : "오늘";
   // 밀 때마다 열두 달을 다시 계산하지 않는다
   const sea = useMemo(() => seaText(months(year, spot.lat, spot.lon, points(spot.rows), rise), rise), [year, spot, rise]);
 
@@ -331,7 +333,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       </div>
       <div>
       <label className="when">언제 <b>{label}</b>
-        <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setNewYear(false); setLook(null); }} />
+        <input type="range" min={0} max={12} value={month} aria-valuetext={label} onChange={(ev) => { setMonth(+ev.target.value); setNewYear(false); setLook(null); }} />
       </label>
       {rise && !newYear && <button className="text" onClick={() => { setNewYear(true); setMonth(0); setLook(null); }}>1월 1일 첫 해 보기</button>}
       <p className="meta">{sea}</p>
