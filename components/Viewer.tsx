@@ -5,7 +5,9 @@ import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
 import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise, points, RISE, seaText, WHERE } from "../lib/view.ts";
 
-const SPAN = 50, TALL = 3, HORIZON = 0.68; // 화면에 담는 방위, 세로를 키우는 배수, 수평선 위치
+// 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
+const spanOf = (width: number) => (width >= 900 ? 110 : 50);
+const TALL = 3, HORIZON = 0.68; // 세로를 키우는 배수, 수평선 위치
 // 하늘(위에서 아래), 바다, 땅(가까운 것부터)
 const DUSK = { sky: ["#231f47", "#6b3a6e", "#d65f4f", "#ffb45e"], sea: "#a0495a", sun: "#ffcf5c", land: ["#171320", "#512c47", "#8a4258"] };
 const DAWN = { sky: ["#141a3a", "#3f3d74", "#b4668a", "#f7b28a"], sea: "#7a5a80", sun: "#ffd9a0", land: ["#171320", "#3d2f55", "#6d4a72"] };
@@ -44,7 +46,8 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
   const off = useRef<() => void>(() => {});
-  const [, setWidth] = useState(0);
+  const [width, setWidth] = useState(0);
+  const SPAN = spanOf(width); // 화면에 담는 방위
 
   useEffect(() => {
     const t = today();
@@ -59,6 +62,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     if (shared) show(shared, false);
     try { setSaved(JSON.parse(localStorage.getItem(SAVED) ?? "[]")); } catch {}
     const size = () => setWidth(innerWidth);
+    size();
     addEventListener("resize", size);
     return () => { removeEventListener("resize", size); off.current(); };
   }, []);
@@ -287,7 +291,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
         <div className="words">
           <h1>{titles[rise ? 1 : 0]}</h1>
           <p className="name">{spot.name} · {label} {hm(e.gone)}</p>
-          <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b><br />{rise ? "떠요" : "져요"}</p>
+          <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b> <br />{rise ? "떠요" : "져요"}</p>
           <p className="why">
             {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
               ? <button className="text" onClick={() => setLook(null)}>해 {rise ? "뜨는" : "지는"} 쪽({dir(e.az)})으로 돌아가기</button>
@@ -298,11 +302,14 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
         </div>
         <div className="dock">
           <p className="status" role="status">{skyNote}</p>
+          <p className="mouse">수평선을 마우스로 끌어 둘러보세요. 휴대폰에서 열면 몸을 돌려 볼 수 있습니다.</p>
           <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸 돌려 보기"}</button>
           <button className="more" onClick={() => document.getElementById("more")!.scrollIntoView({ behavior: "smooth" })}>내려서 다른 곳 찾기 ⌄</button>
         </div>
       </div>
       <p className="meta tall" id="more">수평선을 옆으로 밀어 둘러봅니다. 지형이 잘 보이도록 높이를 {TALL}배로 키워 그렸습니다.</p>
+      <div className="panel">
+      <div>
       <form className="find" onSubmit={search}>
         <input type="search" value={query} maxLength={40} onChange={(ev) => setQuery(ev.target.value)} placeholder="산봉우리, 바닷가 이름 (예: 천왕봉)" aria-label="해를 볼 곳 이름" />
         <button className="secondary">찾기</button>
@@ -313,6 +320,8 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       </ul>}
       {saved.length > 0 && <p className="crumb saved">내 장소 {saved.map((f) => <span key={`${f.lat},${f.lon}`}><button className="text" onClick={() => show(f)}>{f.name}</button><button className="drop" aria-label={`${f.name} 지우기`} onClick={() => keep(saved.filter((x) => x !== f))}>×</button></span>)}</p>}
       {rise && spots}
+      </div>
+      <div>
       <label className="when">언제 <b>{label}</b>
         <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setNewYear(false); setLook(null); }} />
       </label>
@@ -325,6 +334,8 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       <button className="text" onClick={here}>지금 내 위치에서 보기</button>
       {spot !== first && <button className="text" onClick={home}>{first.name}(으)로 돌아가기</button>}
       <p className="meta status" role="status">{note}</p>
+      </div>
+      </div>
     </section>
   );
 }

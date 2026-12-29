@@ -63,3 +63,33 @@ blockquote { margin: 6px 0 0; border: 0; padding: 0; }
 .warn { font-size: 14px; color: var(--sun); }
 footer { margin-top: 48px; padding-bottom: 32px; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.mouse { display: none; margin: 0; font-size: 15px; }
+/* 마우스를 쓰는 넓은 화면 */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .dock .primary { display: none; }
+  .mouse { display: block; }
+}
+/* 넓은 화면: 풍경은 창 전체, 글과 목록은 가운데 1080px */
+@media (min-width: 900px) {
+  header, main, footer, .warn { max-width: none; --side: max(32px, calc((100% - 1080px) / 2)); padding-left: var(--side); padding-right: var(--side); }
+  header { padding-top: 16px; font-size: 18px; }
+  main { padding: 0; }
+  main > :not(.viewer), .viewer > :not(.stage) { --side: max(32px, calc((100% - 1080px) / 2)); margin-left: var(--side); margin-right: var(--side); }
+  .stage { margin: 0; height: clamp(600px, 100svh, 1000px); }
+  .turn { top: 18px; right: max(32px, calc((100% - 1080px) / 2)); }
+  .turn button { font-size: 15px; padding: 0 20px; min-height: 42px; }
+  .words, .dock { left: max(32px, calc((100% - 1080px) / 2)); right: auto; max-width: 620px; }
+  .words { top: 110px; }
+  .viewer .words h1 { font-size: 19px; }
+  .name { font-size: 19px; }
+  .big { font-size: 68px; }
+  .big br { display: none; }
+  .words { max-width: 800px; }
+  .why { font-size: 16px; }
+  .dock { bottom: 28px; text-align: left; }
+  .dock .primary { width: 320px; }
+  .dock .more { padding: 0; }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-items: start; }
+  .rows, .talk { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 28px; }
+  .talk { grid-template-columns: 1fr 1fr; }
+}
