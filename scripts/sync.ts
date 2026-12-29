@@ -1,7 +1,7 @@
 // GenRank.com API v2에서 여행지 답을 받아, 노을을 말한 문장과 그 장소를 data/answers.json에 저장한다.
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { calls, get, NotFound } from "../lib/genrank.ts";
-import { quote, SEASON, SUNSET } from "../lib/claims.ts";
+import { about, quote, SEASON, SUNSET } from "../lib/claims.ts";
 import type { Answers, Claim, Place } from "../lib/types.ts";
 
 const QUESTIONS = ["travel-beaches-best-general", "travel-beaches-best-general-2", "beaches-families-ko", "travel-islands-best-general",
@@ -41,7 +41,7 @@ for (const w of weeks) for (const q of QUESTIONS) {
     mentioned++;
     if (lines.some((l) => SEASON.test(l))) seasoned++;
     for (const p of places) {
-      const line = lines.find((l) => p.alias.some((a) => l.includes(a)));
+      const line = lines.find((l) => about(l, p, places));
       if (line) claims.push({ place: p.id, q, w, m: names[x.model_id], line: quote(line) });
     }
   }

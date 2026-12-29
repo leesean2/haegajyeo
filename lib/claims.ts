@@ -6,3 +6,18 @@ export function quote(line: string) {
   const s = line.replace(/\(?\[[^\]]*\]\([^)\s]*\)?\)?|\[\d+\]/g, "").replace(/[*#|]+/g, " ").replace(/\\/g, "").replace(/\s+/g, " ").trim().replace(/^(?:[-•]|\d+[.)])\s*/, "");
   return s.length > 120 ? `${s.slice(0, 119)}…` : s;
 }
+
+type Named = { id: string; alias: string[] };
+const has = (text: string, p: Named) => p.alias.some((a) => text.includes(a));
+
+/** 이 줄의 노을 말이 이 장소 이야기인지. 애매하면 버린다. */
+export function about(line: string, place: Named, all: Named[]) {
+  const text = line.replace(/[*#|]/g, "");
+  if (!SUNSET.test(text) || !has(text, place)) return false;
+  if (place.alias.some((a) => new RegExp(`${a}\\S*( 등)?(에 비해|보다)`).test(text))) return false;
+  const owner = text.match(/(\S+?)의 (?:아름다운 )?(?:노을|일몰|낙조|석양)/)?.[1];
+  if (owner && !has(owner, place) && all.some((p) => has(owner, p))) return false;
+  const head = text.match(/^[^:—]{0,40}(?= ?[:—])/)?.[0] ?? "";
+  if (has(head, place) && all.filter((p) => has(head, p)).length === 1) return true;
+  return text.split(/[.!?] |, /).some((part) => has(part, place) && SUNSET.test(part));
+}

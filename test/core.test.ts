@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { heading, hm, sunset, vanish } from "../lib/sun.ts";
 import { horizon, kind } from "../lib/terrain.ts";
 import { seaText } from "../lib/view.ts";
-import { quote, SEASON, SUNSET } from "../lib/claims.ts";
+import { about, quote, SEASON, SUNSET } from "../lib/claims.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
   const s = sunset("2026-12-29", 37.5665, 126.978);
@@ -45,4 +45,14 @@ test("AI 문장에서 노을과 계절을 찾고 링크를 지운다", () => {
   assert.ok(SUNSET.test("해 질 무렵 풍경") && SUNSET.test("서해 낙조") && !SUNSET.test("일출 명소"));
   assert.ok(SEASON.test("겨울에는 섬 뒤로") && !SEASON.test("노을이 예뻐요"));
   assert.equal(quote("- **꽃지** 낙조 ([a.com](https://a.com/x))[3]"), "꽃지 낙조");
+});
+
+test("다른 곳을 두고 한 노을 말은 붙이지 않는다", () => {
+  const all = ["만리포", "송도해수욕장", "을왕리", "격포해수욕장", "꽃지"].map((a) => ({ id: a, alias: [a] }));
+  const who = (line: string) => all.filter((p) => about(line, p, all)).map((p) => p.id);
+  assert.deepEqual(who("노을이 매력적인 만리포 해수욕장, 편의시설이 많은 송도해수욕장 등이 대표적입니다."), ["만리포"]);
+  assert.deepEqual(who("인근 을왕리해수욕장에 비해 조용하고 낙조가 아름다움"), []);
+  assert.deepEqual(who("태안은 꽃지의 노을 과 만리포의 바다 풍경이 좋아요."), ["꽃지"]);
+  assert.deepEqual(who("부안 격포해수욕장 : 국립공원 안에 있고, 낙조를 즐길 수 있습니다."), ["격포해수욕장"]);
+  assert.deepEqual(who("태안 꽃지·만리포 : 서해 일몰이 좋은 곳"), ["만리포", "꽃지"]);
 });
