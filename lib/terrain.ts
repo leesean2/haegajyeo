@@ -41,4 +41,4 @@ export async function horizon(lat: number, lon: number, azimuths: number[], heig
 
 export type Kind = "바다" | "낮은 땅" | "산·섬";
 export const kind = (p: Point): Kind => (p.km === 0 ? "바다" : p.deg > 0.8 ? "산·섬" : "낮은 땅");
-export const AZ = Array.from({ length: 141 }, (_, i) => 200 + i);
+export const AZ = Array.from({ length: 360 }, (_, i) => i);

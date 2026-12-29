@@ -12,7 +12,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
   const p = all.find((x) => x.id === id);
   const font = await readFile(join(process.cwd(), "node_modules/pretendard/dist/public/static/Pretendard-Bold.otf"));
   // 그 장소의 실제 지평선(방위 225~315도)을 막대로 그린다.
-  const line = profile(p?.id ?? all[0].id).slice(25, 116);
+  const line = profile(p?.id ?? all[0].id).slice(225, 316);
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#e9a15c", color: "#14181c", fontFamily: "P" }}>
       <div style={{ display: "flex", flexDirection: "column", padding: 72 }}>

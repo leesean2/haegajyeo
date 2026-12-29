@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
-import { dayOf, evening, ics, inKorea, known, months, points, seaText, WHERE } from "../lib/view.ts";
+import { at, dayOf, evening, ics, inKorea, months, points, seaText, WHERE } from "../lib/view.ts";
 
 const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높이, 수평선 위치, 1도의 픽셀
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
@@ -61,20 +61,18 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     x.fillStyle = "#f2c078"; x.fillRect(0, BASE - 60, w, 60);
     // 해가 지나는 길과 사라지는 자리
     x.strokeStyle = "#7a3b17"; x.setLineDash([4, 6]); x.beginPath();
-    for (const p of path) x.lineTo(X(p.az), Y(p.alt));
+    // 화면 밖 먼 점은 잇지 않는다. 이으면 반대편을 볼 때 선이 화면을 가로지른다.
+    for (const p of path) if (Math.abs(((p.az - center + 540) % 360) - 180) < 90) x.lineTo(X(p.az), Y(p.alt));
     x.stroke(); x.setLineDash([]);
     // 지평선에 걸리면 안 보이므로 사라지기 12분 전의 자리에 그린다
     const sun = position(new Date(e.gone.getTime() - 12 * 60_000), spot.lat, spot.lon);
     x.fillStyle = "#c8321b"; x.beginPath(); x.arc(X(sun.az), Y(sun.alt), 16, 0, Math.PI * 2); x.fill();
     x.fillStyle = "#1c4a5e"; x.fillRect(0, BASE, w, H - BASE);
-    x.fillStyle = "#14181c"; x.beginPath(); x.moveTo(X(Math.max(200, center - SPAN)), BASE);
-    for (const p of profile) if (Math.abs(p.az - center) <= SPAN) x.lineTo(X(p.az), p.km ? Y(Math.max(p.deg, 0.25)) : BASE);
-    x.lineTo(X(Math.min(340, center + SPAN)), BASE); x.fill();
-    // 지형을 계산하지 않은 방향을 바다처럼 보이게 두지 않는다
-    x.fillStyle = "#333a40";
-    for (let a = center - SPAN / 2; a <= center + SPAN / 2; a++) if (!known(a)) x.fillRect(X(a) - w / SPAN / 2, 0, w / SPAN + 1, H);
+    const left = Math.floor(center - SPAN / 2) - 1, right = Math.ceil(center + SPAN / 2) + 1;
+    x.fillStyle = "#14181c"; x.beginPath(); x.moveTo(X(left), BASE);
+    for (let a = left; a <= right; a++) { const p = at(profile, a); x.lineTo(X(a), p.km ? Y(Math.max(p.deg, 0.25)) : BASE); }
+    x.lineTo(X(right), BASE); x.fill();
     x.fillStyle = "#f3ead8"; x.font = "14px system-ui"; x.textAlign = "center";
-    if (!known(center)) x.fillText("계산하지 않은 방향입니다", w / 2, H / 2);
     for (let a = Math.ceil((center - SPAN / 2) / 15) * 15; a <= center + SPAN / 2; a += 15) {
       x.fillRect(X(a), H - 30, 1, 6);
       x.fillText(a % 45 === 0 ? dir(a) : `${a}°`, X(a), H - 8);
@@ -156,7 +154,7 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
       <p className="big" aria-live="polite">해가 <b>{WHERE[e.kind]}</b> 져요</p>
       <canvas
         ref={canvas} className="sky" role="img"
-        aria-label={`${dir(center)}쪽 ${known(center) ? "수평선" : "(계산하지 않은 방향)"}. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
+        aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
         onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
         onTouchMove={(ev) => {
           const t = ev.touches[0], from = start.current;

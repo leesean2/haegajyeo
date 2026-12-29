@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, vanish } from "../lib/sun.ts";
-import { horizon, kind } from "../lib/terrain.ts";
-import { dayOf, inKorea, known, seaText } from "../lib/view.ts";
+import { AZ, horizon, kind } from "../lib/terrain.ts";
+import { at, dayOf, inKorea, points, seaText } from "../lib/view.ts";
 import { about, quote, SUNSET } from "../lib/claims.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
@@ -65,8 +65,12 @@ test("지난 날짜는 고르지 않고, 국내 위치만 받는다", () => {
   assert.ok(inKorea(37.5665, 126.978) && inKorea(33.25, 126.56) && !inKorea(35.68, 139.76));
 });
 
-test("계산한 방위만 안다", () => {
-  assert.ok(known(200) && known(340) && known(270) && !known(90) && !known(10) && !known(199));
+test("지평선은 사방을 빠짐없이 갖고, 북쪽에서 이어진다", () => {
+  const p = points(AZ.map((a) => [a, 0, 0]));
+  assert.equal(p.length, 360);
+  assert.equal(at(p, -1).deg, 359);
+  assert.equal(at(p, 360.2).deg, 0);
+  assert.equal(at(p, 241).deg, 241);
 });
 
 test("자석 북쪽 값은 실제 북쪽보다 8.5도 크다", () => {
