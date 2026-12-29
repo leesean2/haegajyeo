@@ -1,0 +1,155 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { heading, hm, position, today } from "../lib/sun.ts";
+import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
+import { evening, ics, months, points, seaText, WHERE } from "../lib/view.ts";
+
+const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높이, 수평선 위치, 1도의 픽셀
+const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
+const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
+
+type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][] };
+
+const browserHeight = () => sampler(async (z, x, y) => {
+  const res = await fetch(tileUrl(z, x, y), { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(String(res.status));
+  const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none" });
+  const c = new OffscreenCanvas(256, 256).getContext("2d")!;
+  c.drawImage(bmp, 0, 0);
+  return { data: c.getImageData(0, 0, 256, 256).data, channels: 4 };
+});
+
+export default function Viewer({ spot: first, date }: { spot: Spot; date: string }) {
+  const [spot, setSpot] = useState(first);
+  const [now, setNow] = useState(date);
+  const [month, setMonth] = useState(0);
+  const [look, setLook] = useState<number | null>(null);
+  const [live, setLive] = useState(false);
+  const [note, setNote] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<number | null>(null);
+  const off = useRef<() => void>(() => {});
+
+  useEffect(() => { setNow(today()); return () => off.current(); }, []);
+
+  const year = +now.slice(0, 4);
+  // 지난 달을 고르면 내년 그 달이다.
+  const day = month ? `${month < +now.slice(5, 7) ? year + 1 : year}-${String(month).padStart(2, "0")}-15` : now;
+  const profile: Point[] = points(spot.rows);
+  const e = evening(day, spot.lat, spot.lon, profile);
+  const center = look ?? e.az;
+  const label = month ? `${month}월 15일` : "오늘";
+
+  useEffect(() => {
+    const c = canvas.current!, x = c.getContext("2d")!;
+    const w = c.clientWidth, r = devicePixelRatio || 1;
+    c.width = w * r; c.height = H * r; x.scale(r, r);
+    const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
+    const Y = (deg: number) => BASE - deg * PX;
+    x.fillStyle = "#e9a15c"; x.fillRect(0, 0, w, H);
+    x.fillStyle = "#f2c078"; x.fillRect(0, BASE - 60, w, 60);
+    // 해가 지나는 길과 사라지는 자리
+    x.strokeStyle = "#7a3b17"; x.setLineDash([4, 6]); x.beginPath();
+    for (let m = -150; m <= 0; m += 3) { const p = position(new Date(e.gone.getTime() + m * 60_000), spot.lat, spot.lon); x.lineTo(X(p.az), Y(p.alt)); }
+    x.stroke(); x.setLineDash([]);
+    // 지평선에 걸리면 안 보이므로 사라지기 12분 전의 자리에 그린다
+    const sun = position(new Date(e.gone.getTime() - 12 * 60_000), spot.lat, spot.lon);
+    x.fillStyle = "#c8321b"; x.beginPath(); x.arc(X(sun.az), Y(sun.alt), 16, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#1c4a5e"; x.fillRect(0, BASE, w, H - BASE);
+    x.fillStyle = "#14181c"; x.beginPath(); x.moveTo(X(Math.max(200, center - SPAN)), BASE);
+    for (const p of profile) if (Math.abs(p.az - center) <= SPAN) x.lineTo(X(p.az), p.km ? Y(Math.max(p.deg, 0.25)) : BASE);
+    x.lineTo(X(Math.min(340, center + SPAN)), BASE); x.fill();
+    x.fillStyle = "#f3ead8"; x.font = "14px system-ui"; x.textAlign = "center";
+    for (let a = Math.ceil((center - SPAN / 2) / 15) * 15; a <= center + SPAN / 2; a += 15) {
+      x.fillRect(X(a), H - 30, 1, 6);
+      x.fillText(a % 45 === 0 ? dir(a) : `${a}°`, X(a), H - 8);
+    }
+  });
+
+  const stop = () => { off.current(); off.current = () => {}; setLive(false); };
+
+  async function compass() {
+    if (live) return stop();
+    const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+    if (D.requestPermission && (await D.requestPermission().catch(() => "denied")) !== "granted") return setNote("방향 권한이 없어 손가락으로 밀어 봅니다.");
+    let got = false;
+    const on = (ev: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
+      const h = ev.webkitCompassHeading ?? (ev.absolute && ev.alpha != null ? heading(ev.alpha, ev.beta ?? 90, ev.gamma ?? 0) : null);
+      if (h == null) return;
+      got = true; setLook(h); setNote("");
+    };
+    const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(name, on as EventListener);
+    off.current = () => window.removeEventListener(name, on as EventListener);
+    setLive(true);
+    setTimeout(() => { if (!got) { stop(); setNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
+  }
+
+  function here() {
+    if (!navigator.geolocation) return setNote("이 브라우저는 위치를 알 수 없습니다.");
+    stop();
+    setNote("위치를 확인하는 중입니다.");
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      setNote("주변 높이를 받는 중입니다.");
+      const slow = setTimeout(() => setNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
+      try {
+        const got = await horizon(coords.latitude, coords.longitude, AZ, browserHeight());
+        setSpot({ id: "", name: "지금 내 위치", lat: coords.latitude, lon: coords.longitude, rows: got.map((p) => [p.deg, p.km, p.m]) });
+        setLook(null); setNote("");
+      } catch {
+        setNote("높이 자료를 받지 못했습니다. 연결을 확인하고 다시 눌러 주세요.");
+      } finally { clearTimeout(slow); }
+    }, () => setNote("위치를 받지 못했습니다. 위치 권한을 확인해 주세요."), { timeout: 15_000 });
+  }
+
+  const url = () => `${location.origin}${location.pathname.replace(/(p\/[^/]+\/)?$/, spot.id ? `p/${spot.id}/` : "")}`;
+
+  function save() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics(`${spot.name} 해넘이 (${WHERE[e.kind]})`, e.gone, url())], { type: "text/calendar" }));
+    a.download = "haegajyeo.ics";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setNote(`${label} ${hm(e.gone)} 30분 전 일정 파일을 만들었습니다.`);
+  }
+
+  async function send() {
+    const text = `${spot.name}, ${label} ${hm(e.gone)}에 해가 ${WHERE[e.kind]} 져요. ${url()}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); setNote("보낼 글을 복사했습니다."); }
+    } catch {}
+  }
+
+  return (
+    <section className="viewer">
+      <p className="name">{spot.name}, {label} {hm(e.gone)}</p>
+      <p className="big" aria-live="polite">해가 <b>{WHERE[e.kind]}</b> 져요</p>
+      <canvas
+        ref={canvas} className="sky" role="img"
+        aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
+        onPointerDown={(ev) => { stop(); drag.current = ev.clientX; ev.currentTarget.setPointerCapture(ev.pointerId); }}
+        onPointerMove={(ev) => { if (drag.current == null) return; const d = ev.clientX - drag.current; drag.current = ev.clientX; setLook((center - d * (SPAN / ev.currentTarget.clientWidth) + 360) % 360); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+      />
+      <p className="meta">
+        {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
+          ? <button className="text" onClick={() => setLook(null)}>해 지는 쪽({dir(e.az)})으로 돌아가기</button>
+          : e.point.km ? `${e.point.km}km 앞, 높이 ${e.point.m}m인 땅에 가려집니다.` : "앞을 가리는 땅이 없습니다."}
+        {e.set.getTime() - e.gone.getTime() > 3 * 60_000 && ` 달력의 해넘이(${hm(e.set)})보다 ${Math.round((e.set.getTime() - e.gone.getTime()) / 60_000)}분 먼저 사라집니다.`}
+      </p>
+      <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸을 돌려 보기"}</button>
+      <label className="when">언제 <b>{label}</b>
+        <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setLook(null); }} />
+      </label>
+      <p className="meta">{seaText(months(year, spot.lat, spot.lon, profile))}</p>
+      <div className="actions">
+        <button className="secondary" onClick={save}>달력에 담기</button>
+        <button className="secondary" onClick={send}>같이 갈 사람에게 보내기</button>
+      </div>
+      <button className="text" onClick={here}>지금 내 위치에서 보기</button>
+      {spot !== first && <button className="text" onClick={() => { setSpot(first); setLook(null); setNote(""); }}>{first.name}(으)로 돌아가기</button>}
+      <p className="meta" role="status">{note}</p>
+    </section>
+  );
+}

@@ -1,0 +1,36 @@
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "./globals.css";
+import { answers, shareImage, SITE } from "../lib/data.ts";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  title: { default: "해가 저기로 져요: AI가 말한 노을, 오늘도 바다로 질까", template: "%s | 해가 저기로 져요" },
+  description: "AI가 노을 명소라고 한 곳에서 해가 바다로 지는지 산 뒤로 지는지, 휴대폰을 돌려 봅니다.",
+  openGraph: shareImage("home"),
+  twitter: { card: "summary_large_image" },
+};
+export const viewport: Viewport = { themeColor: "#14181c" };
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ko">
+      {process.env.NODE_ENV === "production" && (
+        <head>
+          <meta httpEquiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://s3.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+          <meta name="referrer" content="strict-origin-when-cross-origin" />
+        </head>
+      )}
+      <body>
+        <header><Link prefetch={false} href="/">해가 저기로 져요</Link></header>
+        {answers.failed && <p className="warn">{answers.failed}에 AI 답을 새로 받지 못해 지난 자료를 보여 줍니다.</p>}
+        <main>{children}</main>
+        <footer>
+          <p>AI 답 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. 지형: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>(Mapzen, AWS). 좌표: © OpenStreetMap 기여자.</p>
+          <p>해의 위치는 계산값입니다. 작은 바위, 건물, 나무, 구름은 반영되지 않습니다. 내 위치는 저장하지 않고, 누르면 주변 높이 그림만 AWS에서 받습니다.</p>
+        </footer>
+      </body>
+    </html>
+  );
+}

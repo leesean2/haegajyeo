@@ -1,0 +1,41 @@
+// 해의 위치(NOAA 근사식)와 휴대폰이 보는 방향. 방위는 북 0, 시계 방향.
+const rad = Math.PI / 180;
+
+export function position(t: Date, lat: number, lon: number) {
+  const n = t.getTime() / 864e5 + 2440587.5 - 2451545;
+  const g = (357.529 + 0.98560028 * n) * rad;
+  const L = (280.459 + 0.98564736 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const e = (23.439 - 4e-7 * n) * rad;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const H = (280.46061837 + 360.98564736629 * n + lon) * rad - ra;
+  const p = lat * rad;
+  const alt = Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(dec) * Math.cos(p));
+  return { alt: alt / rad, az: (az / rad + 540) % 360 };
+}
+
+/** 그날(KST) 정오 뒤로 처음 가려지는 때. skyline(방위)는 그 방위의 지평선 높이(도)다. */
+export function vanish(day: string, lat: number, lon: number, skyline: (az: number) => number) {
+  let t = Date.parse(`${day}T12:00:00+09:00`);
+  const hidden = (ms: number) => { const p = position(new Date(ms), lat, lon); return p.alt + 0.833 <= skyline(p.az); };
+  while (!hidden(t + 60_000) && t < Date.parse(`${day}T23:00:00+09:00`)) t += 60_000;
+  return new Date(t + 60_000);
+}
+
+export function sunset(day: string, lat: number, lon: number) {
+  const time = vanish(day, lat, lon, () => 0);
+  return { time, az: position(time, lat, lon).az };
+}
+
+export const hm = (t: Date) => t.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
+export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+
+/** deviceorientationabsolute 값에서 휴대폰 뒷면이 향하는 방위 */
+export function heading(alpha: number, beta: number, gamma: number) {
+  const z = alpha * rad, x = beta * rad, y = gamma * rad;
+  const vx = -Math.cos(z) * Math.sin(y) - Math.sin(z) * Math.sin(x) * Math.cos(y);
+  const vy = -Math.sin(z) * Math.sin(y) + Math.cos(z) * Math.sin(x) * Math.cos(y);
+  if (Math.hypot(vx, vy) < 0.3) return (360 - alpha) % 360;
+  return (Math.atan2(vx, vy) / rad + 360) % 360;
+}
