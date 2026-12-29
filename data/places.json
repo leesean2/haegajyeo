@@ -102,5 +102,37 @@
   ],
   "lat": 35.0482,
   "lon": 128.96602
+ },
+ {
+  "id": "jeongdongjin",
+  "name": "정동진해변",
+  "alias": [],
+  "lat": 37.69766,
+  "lon": 129.02536,
+  "rise": true
+ },
+ {
+  "id": "homigot",
+  "name": "호미곶",
+  "alias": [],
+  "lat": 36.07602,
+  "lon": 129.56603,
+  "rise": true
+ },
+ {
+  "id": "ganjeolgot",
+  "name": "간절곶",
+  "alias": [],
+  "lat": 35.35921,
+  "lon": 129.36179,
+  "rise": true
+ },
+ {
+  "id": "seongsan",
+  "name": "성산일출봉",
+  "alias": [],
+  "lat": 33.45889,
+  "lon": 126.94082,
+  "rise": true
  }
 ]

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ease, heading, hm, sunset, trueNorth, vanish } from "../lib/sun.ts";
+import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
-import { at, dayOf, inKorea, points, seaText } from "../lib/view.ts";
+import { at, dayOf, inKorea, morning, newYearDay, nextRise, points, seaText } from "../lib/view.ts";
 import { about, quote, SUNSET } from "../lib/claims.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
@@ -82,4 +82,31 @@ test("나침반 떨림은 줄이고, 북쪽을 넘을 때 짧은 쪽으로 돈�
   assert.equal(ease(100, 110), 102.5);
   assert.equal(ease(359, 3), 0);
   assert.equal(ease(1, 357), 0);
+});
+
+test("서울 1월 1일 해는 07시 47분 안팎에 남동쪽에서 뜬다", () => {
+  const t = appear("2027-01-01", 37.5665, 126.978, () => 0);
+  assert.ok(Math.abs(t.getTime() - Date.parse("2027-01-01T07:47:00+09:00")) < 4 * 60_000, hm(t));
+});
+
+test("동쪽에 산이 있으면 늦게 뜨고, 산꼭대기에서는 먼저 뜬다", () => {
+  const flat = morning("2027-01-01", 37.5665, 126.978, points(AZ.map(() => [0, 0, 0])));
+  const hill = morning("2027-01-01", 37.5665, 126.978, points(AZ.map(() => [5, 3, 400])));
+  const peak = morning("2027-01-01", 37.5665, 126.978, points(AZ.map(() => [-1, 0, 0])));
+  assert.equal(hill.kind, "산·섬");
+  assert.ok(hill.gone.getTime() - flat.gone.getTime() > 25 * 60_000);
+  assert.ok(peak.gone < flat.gone);
+});
+
+test("새해 첫날과 다음 해돋이 날짜", () => {
+  assert.equal(newYearDay("2026-12-29"), "2027-01-01");
+  assert.equal(newYearDay("2027-01-01"), "2027-01-01");
+  assert.equal(newYearDay("2027-01-02"), "2028-01-01");
+  assert.equal(nextRise(new Date("2026-12-31T23:00:00+09:00")), "2027-01-01");
+  assert.equal(nextRise(new Date("2027-01-01T05:00:00+09:00")), "2027-01-01");
+});
+
+test("해돋이 달 말", () => {
+  assert.equal(seaText(Array(12).fill("바다"), true), "일 년 내내 바다에서 뜹니다.");
+  assert.equal(seaText(Array(12).fill("산·섬"), true), "달마다 15일을 보면, 바다에서 뜨는 달이 없습니다.");
 });

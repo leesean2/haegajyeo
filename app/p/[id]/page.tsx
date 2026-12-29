@@ -12,8 +12,8 @@ const find = async (params: Props["params"]) => { const { id } = await params; r
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await find(params);
   return {
-    title: `${p.name} 노을, 해는 어디로 질까`,
-    description: `${p.name}. ${seaText(months(+answers.at.slice(0, 4), p.lat, p.lon, profile(p.id)))}`,
+    title: p.rise ? `${p.name} 해돋이, 해는 어디서 뜰까` : `${p.name} 노을, 해는 어디로 질까`,
+    description: `${p.name}. ${seaText(months(+answers.at.slice(0, 4), p.lat, p.lon, profile(p.id), p.rise), p.rise)}`,
     alternates: { canonical: `/p/${p.id}/` },
     openGraph: shareImage(p.id),
   };
@@ -24,10 +24,9 @@ export default async function Page({ params }: Props) {
   const claims = claimsOf(p.id);
   return (
     <>
-      <p className="crumb"><Link prefetch={false} href="/">노을 장소 모두 보기</Link></p>
-      <h1>{p.name}, 해는 어디로 질까?</h1>
-      <Viewer key={p.id} spot={{ ...p, rows: rows(p.id) }} date={answers.at} />
-      <section>
+      <p className="crumb"><Link prefetch={false} href="/">장소 모두 보기</Link></p>
+      <Viewer key={p.id} spot={{ ...p, rows: rows(p.id) }} date={answers.at} titles={[`${p.name}, 해는 어디로 질까?`, `${p.name}, 해는 어디서 뜰까?`]} />
+      {!p.rise && <section>
         <h2>AI가 말한 {p.name}의 노을</h2>
         {claims.length > 8 && <p className="meta">문장 {claims.length}개 중 최근 8개입니다.</p>}
         <ul className="talk">
@@ -40,7 +39,7 @@ export default async function Page({ params }: Props) {
           ))}
         </ul>
         {!claims.length && <p className="meta">받아 둔 주에는 이곳의 노을을 말한 답이 없습니다.</p>}
-      </section>
+      </section>}
     </>
   );
 }

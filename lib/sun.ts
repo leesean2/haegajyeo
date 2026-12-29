@@ -23,6 +23,14 @@ export function vanish(day: string, lat: number, lon: number, skyline: (az: numb
   return new Date(t + 60_000);
 }
 
+/** 그날(KST) 새벽 3시 뒤로 해가 처음 지평선 위에 보이는 때 */
+export function appear(day: string, lat: number, lon: number, skyline: (az: number) => number) {
+  let t = Date.parse(`${day}T03:00:00+09:00`);
+  const seen = (ms: number) => { const p = position(new Date(ms), lat, lon); return p.alt + 0.833 > skyline(p.az); };
+  while (!seen(t) && t < Date.parse(`${day}T12:00:00+09:00`)) t += 60_000;
+  return new Date(t);
+}
+
 export function sunset(day: string, lat: number, lon: number) {
   const time = vanish(day, lat, lon, () => 0);
   return { time, az: position(time, lat, lon).az };

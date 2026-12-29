@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
-import { at, dayOf, evening, ics, inKorea, months, points, seaText, WHERE } from "../lib/view.ts";
+import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise, points, RISE, seaText, WHERE } from "../lib/view.ts";
 
 const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높이, 수평선 위치, 1도의 픽셀
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
 const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
 
-type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][] };
+type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][]; rise?: boolean };
 
 const browserHeight = () => sampler(async (z, x, y) => {
   const res = await fetch(tileUrl(z, x, y), { signal: AbortSignal.timeout(20_000) });
@@ -19,10 +19,14 @@ const browserHeight = () => sampler(async (z, x, y) => {
   return { data: c.getImageData(0, 0, 256, 256).data, channels: 4 };
 });
 
-export default function Viewer({ spot: first, date }: { spot: Spot; date: string }) {
+// titles는 [해넘이, 해돋이] 제목, spots는 홈에서 해돋이를 볼 때 보여 줄 명소 링크다.
+export default function Viewer({ spot: first, date, titles, spots }: { spot: Spot; date: string; titles: [string, string]; spots?: React.ReactNode }) {
   const [spot, setSpot] = useState(first);
   const [now, setNow] = useState(date);
   const [month, setMonth] = useState(0);
+  const [rise, setRise] = useState(!!first.rise);
+  const [newYear, setNewYear] = useState(false);
+  const [morningDay, setMorningDay] = useState(date);
   const [look, setLook] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState("");
@@ -32,22 +36,32 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   const [, setWidth] = useState(0);
 
   useEffect(() => {
-    setNow(today());
+    const t = today();
+    setNow(t);
+    setMorningDay(nextRise(new Date()));
+    // 연말에는 새해 첫 해를 먼저 보여 준다
+    setNewYear(t.slice(5, 7) === "12" || t.slice(5) === "01-01");
+    if (location.hash === "#rise") setRise(true);
+    if (location.hash === "#set") setRise(false);
     const size = () => setWidth(innerWidth);
     addEventListener("resize", size);
     return () => { removeEventListener("resize", size); off.current(); };
   }, []);
 
   const year = +now.slice(0, 4);
-  const day = dayOf(now, month);
+  const first1 = rise && newYear;
+  const day = first1 ? newYearDay(now) : dayOf(rise && !month ? morningDay : now, month);
+  const sky = rise ? morning : evening;
+  const words = rise ? RISE : WHERE;
+  const event = rise ? "해돋이" : "해넘이";
   const profile: Point[] = points(spot.rows);
   // 화면이 움직일 때마다 다시 계산하지 않는다
-  const e = useMemo(() => evening(day, spot.lat, spot.lon, points(spot.rows)), [day, spot]);
-  const path = useMemo(() => Array.from({ length: 51 }, (_, i) => position(new Date(e.gone.getTime() - (150 - i * 3) * 60_000), spot.lat, spot.lon)), [e, spot]);
+  const e = useMemo(() => sky(day, spot.lat, spot.lon, points(spot.rows)), [day, spot, sky]);
+  const path = useMemo(() => Array.from({ length: 51 }, (_, i) => position(new Date(e.gone.getTime() + (rise ? i * 3 : i * 3 - 150) * 60_000), spot.lat, spot.lon)), [e, spot, rise]);
   const center = look ?? e.az;
-  const label = month ? `${month}월 15일` : "오늘";
+  const label = first1 ? "1월 1일" : month ? `${month}월 15일` : rise && morningDay !== now ? "내일" : "오늘";
   // 밀 때마다 열두 달을 다시 계산하지 않는다
-  const sea = useMemo(() => seaText(months(year, spot.lat, spot.lon, points(spot.rows))), [year, spot]);
+  const sea = useMemo(() => seaText(months(year, spot.lat, spot.lon, points(spot.rows), rise), rise), [year, spot, rise]);
 
   useEffect(() => {
     const c = canvas.current!, x = c.getContext("2d")!;
@@ -59,13 +73,13 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     const Y = (deg: number) => BASE - deg * PX;
     x.fillStyle = "#e9a15c"; x.fillRect(0, 0, w, H);
     x.fillStyle = "#f2c078"; x.fillRect(0, BASE - 60, w, 60);
-    // 해가 지나는 길과 사라지는 자리
+    // 해가 지나는 길
     x.strokeStyle = "#7a3b17"; x.setLineDash([4, 6]); x.beginPath();
     // 화면 밖 먼 점은 잇지 않는다. 이으면 반대편을 볼 때 선이 화면을 가로지른다.
     for (const p of path) if (Math.abs(((p.az - center + 540) % 360) - 180) < 90) x.lineTo(X(p.az), Y(p.alt));
     x.stroke(); x.setLineDash([]);
-    // 지평선에 걸리면 안 보이므로 사라지기 12분 전의 자리에 그린다
-    const sun = position(new Date(e.gone.getTime() - 12 * 60_000), spot.lat, spot.lon);
+    // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리에 그린다
+    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
     x.fillStyle = "#c8321b"; x.beginPath(); x.arc(X(sun.az), Y(sun.alt), 16, 0, Math.PI * 2); x.fill();
     x.fillStyle = "#1c4a5e"; x.fillRect(0, BASE, w, H - BASE);
     const left = Math.floor(center - SPAN / 2) - 1, right = Math.ceil(center + SPAN / 2) + 1;
@@ -130,11 +144,12 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     }, () => setNote("위치를 받지 못했습니다. 위치 권한을 확인해 주세요."), { timeout: 15_000 });
   }
 
-  const url = () => `${location.origin}${location.pathname.replace(/(p\/[^/]+\/)?$/, spot.id ? `p/${spot.id}/` : "")}`;
+  // 화면 기본값과 다른 쪽을 보고 있으면 주소에 남겨, 받은 사람도 같은 화면을 본다
+  const url = () => `${location.origin}${location.pathname.replace(/(p\/[^/]+\/)?$/, spot.id ? `p/${spot.id}/` : "")}${rise === !!first.rise ? "" : rise ? "#rise" : "#set"}`;
 
   function save() {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([ics(`${spot.name} 해넘이 (${WHERE[e.kind]})`, e.gone, url())], { type: "text/calendar" }));
+    a.href = URL.createObjectURL(new Blob([ics(`${spot.name} ${event} (${words[e.kind]})`, e.gone, url())], { type: "text/calendar" }));
     a.download = "haegajyeo.ics";
     a.click();
     URL.revokeObjectURL(a.href);
@@ -142,20 +157,29 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   }
 
   async function send() {
-    const text = `${spot.id ? spot.name : "내가 있는 곳"}, ${label} ${hm(e.gone)}에 해가 ${WHERE[e.kind]} 져요. ${url()}`;
+    const text = `${spot.id ? spot.name : "내가 있는 곳"}, ${label} ${hm(e.gone)}에 해가 ${words[e.kind]} ${rise ? "떠요" : "져요"}. ${url()}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setNote("보낼 글을 복사했습니다."); }
     } catch {}
   }
 
+  const turn = (to: boolean) => { setRise(to); setMonth(0); setLook(null); setNote(""); };
+  const late = Math.round((e.gone.getTime() - e.set.getTime()) / 60_000);
+
   return (
     <section className="viewer">
+      <h1>{titles[rise ? 1 : 0]}</h1>
+      <div className="turn" role="group" aria-label="해넘이와 해돋이">
+        <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
+        <button aria-pressed={rise} onClick={() => turn(true)}>해돋이{(now.slice(5, 7) === "12" || now.slice(5) === "01-01") && " · 새해 첫 해"}</button>
+      </div>
+      {rise && spots}
       <p className="name">{spot.name}, {label} {hm(e.gone)}</p>
-      <p className="big" aria-live="polite">해가 <b>{WHERE[e.kind]}</b> 져요</p>
+      <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b> {rise ? "떠요" : "져요"}</p>
       <canvas
         ref={canvas} className="sky" role="img"
-        aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
+        aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${words[e.kind]} ${rise ? "뜹니다" : "사라집니다"}.`}
         onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
         onTouchMove={(ev) => {
           const t = ev.touches[0], from = start.current;
@@ -175,14 +199,16 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
       />
       <p className="meta">
         {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
-          ? <button className="text" onClick={() => setLook(null)}>해 지는 쪽({dir(e.az)})으로 돌아가기</button>
-          : e.point.km ? `${e.point.km}km 앞, 높이 ${e.point.m}m인 땅에 가려집니다.` : "앞을 가리는 땅이 없습니다."}
-        {e.set.getTime() - e.gone.getTime() > 3 * 60_000 && ` 달력의 해넘이(${hm(e.set)})보다 ${Math.round((e.set.getTime() - e.gone.getTime()) / 60_000)}분 먼저 사라집니다.`}
+          ? <button className="text" onClick={() => setLook(null)}>해 {rise ? "뜨는" : "지는"} 쪽({dir(e.az)})으로 돌아가기</button>
+          : e.point.km ? `${e.point.km}km 앞, 높이 ${e.point.m}m인 땅${rise ? " 위로 올라옵니다" : "에 가려집니다"}.` : "앞을 가리는 땅이 없습니다."}
+        {!rise && late < -3 && ` 달력의 해넘이(${hm(e.set)})보다 ${-late}분 먼저 사라집니다.`}
+        {rise && Math.abs(late) > 3 && ` 달력의 해돋이(${hm(e.set)})보다 ${Math.abs(late)}분 ${late > 0 ? "늦게" : "먼저"} 보입니다.`}
       </p>
       <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸을 돌려 보기"}</button>
       <label className="when">언제 <b>{label}</b>
-        <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setLook(null); }} />
+        <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setNewYear(false); setLook(null); }} />
       </label>
+      {rise && !newYear && <button className="text" onClick={() => { setNewYear(true); setMonth(0); setLook(null); }}>1월 1일 첫 해 보기</button>}
       <p className="meta">{sea}</p>
       <div className="actions">
         <button className="secondary" onClick={save}>달력에 담기</button>
