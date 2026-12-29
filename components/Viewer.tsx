@@ -75,7 +75,8 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     x.fillStyle = "#f3ead8"; x.font = "14px system-ui"; x.textAlign = "center";
     for (let a = Math.ceil((center - SPAN / 2) / 15) * 15; a <= center + SPAN / 2; a += 15) {
       x.fillRect(X(a), H - 30, 1, 6);
-      x.fillText(a % 45 === 0 ? dir(a) : `${a}°`, X(a), H - 8);
+      const n = (a + 360) % 360; // 북쪽을 넘어가도 0~359로 적는다
+      x.fillText(n % 45 === 0 ? dir(n) : `${n}°`, X(a), H - 8);
     }
   });
 
