@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heading, hm, sunset, trueNorth, vanish } from "../lib/sun.ts";
+import { ease, heading, hm, sunset, trueNorth, vanish } from "../lib/sun.ts";
 import { horizon, kind } from "../lib/terrain.ts";
 import { dayOf, inKorea, known, seaText } from "../lib/view.ts";
 import { about, quote, SUNSET } from "../lib/claims.ts";
@@ -72,4 +72,10 @@ test("계산한 방위만 안다", () => {
 test("자석 북쪽 값은 실제 북쪽보다 8.5도 크다", () => {
   assert.equal(trueNorth(249.5), 241);
   assert.equal(trueNorth(3), 354.5);
+});
+
+test("나침반 떨림은 줄이고, 북쪽을 넘을 때 짧은 쪽으로 돈다", () => {
+  assert.equal(ease(100, 110), 102.5);
+  assert.equal(ease(359, 3), 0);
+  assert.equal(ease(1, 357), 0);
 });

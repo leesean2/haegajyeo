@@ -34,6 +34,9 @@ export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "A
 // 휴대폰 나침반은 자석 북쪽 기준이다. 국내 편각은 서쪽 약 8~9도.
 export const trueNorth = (magnetic: number) => (magnetic - 8.5 + 360) % 360;
 
+/** 새 값 쪽으로 4분의 1만 옮긴다. 손떨림과 센서 잡음을 줄인다. */
+export const ease = (from: number, to: number) => (from + (((to - from + 540) % 360) - 180) / 4 + 360) % 360;
+
 /** deviceorientationabsolute 값에서 휴대폰 뒷면이 향하는 방위 */
 export function heading(alpha: number, beta: number, gamma: number) {
   const z = alpha * rad, x = beta * rad, y = gamma * rad;

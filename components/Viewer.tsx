@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { heading, hm, position, today, trueNorth } from "../lib/sun.ts";
+import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
 import { dayOf, evening, ics, inKorea, known, months, points, seaText, WHERE } from "../lib/view.ts";
 
@@ -41,7 +41,9 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   const year = +now.slice(0, 4);
   const day = dayOf(now, month);
   const profile: Point[] = points(spot.rows);
-  const e = evening(day, spot.lat, spot.lon, profile);
+  // 화면이 움직일 때마다 다시 계산하지 않는다
+  const e = useMemo(() => evening(day, spot.lat, spot.lon, points(spot.rows)), [day, spot]);
+  const path = useMemo(() => Array.from({ length: 51 }, (_, i) => position(new Date(e.gone.getTime() - (150 - i * 3) * 60_000), spot.lat, spot.lon)), [e, spot]);
   const center = look ?? e.az;
   const label = month ? `${month}월 15일` : "오늘";
   // 밀 때마다 열두 달을 다시 계산하지 않는다
@@ -50,14 +52,16 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   useEffect(() => {
     const c = canvas.current!, x = c.getContext("2d")!;
     const w = c.clientWidth, r = devicePixelRatio || 1;
-    c.width = w * r; c.height = H * r; x.scale(r, r);
+    // 크기가 같을 때 버퍼를 새로 만들면 프레임이 밀린다
+    if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = H * r; }
+    x.setTransform(r, 0, 0, r, 0, 0);
     const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
     const Y = (deg: number) => BASE - deg * PX;
     x.fillStyle = "#e9a15c"; x.fillRect(0, 0, w, H);
     x.fillStyle = "#f2c078"; x.fillRect(0, BASE - 60, w, 60);
     // 해가 지나는 길과 사라지는 자리
     x.strokeStyle = "#7a3b17"; x.setLineDash([4, 6]); x.beginPath();
-    for (let m = -150; m <= 0; m += 3) { const p = position(new Date(e.gone.getTime() + m * 60_000), spot.lat, spot.lon); x.lineTo(X(p.az), Y(p.alt)); }
+    for (const p of path) x.lineTo(X(p.az), Y(p.alt));
     x.stroke(); x.setLineDash([]);
     // 지평선에 걸리면 안 보이므로 사라지기 12분 전의 자리에 그린다
     const sun = position(new Date(e.gone.getTime() - 12 * 60_000), spot.lat, spot.lon);
@@ -86,8 +90,8 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     stop();
     setLook((v) => ((v ?? e.az) - d * (SPAN / width) + 360) % 360);
   };
-  const release = () => { drag.current = null; };
-  const touchY = useRef(0);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const release = () => { drag.current = null; start.current = null; };
 
   async function compass() {
     if (live) return stop();
@@ -97,9 +101,12 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     const on = (ev: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
       const h = ev.webkitCompassHeading ?? (ev.absolute && ev.alpha != null ? heading(ev.alpha, ev.beta ?? 90, ev.gamma ?? 0) : null);
       if (h == null) return;
-      got = true; setLook(trueNorth(h)); setNote("");
+      got = true; setNote("");
+      const to = trueNorth(h);
+      setLook((v) => (v == null ? to : ease(v, to)));
     };
     const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    setLook(null);
     window.addEventListener(name, on as EventListener);
     const timer = setTimeout(() => { if (!got) { stop(); setNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
     off.current = () => { clearTimeout(timer); window.removeEventListener(name, on as EventListener); };
@@ -150,12 +157,17 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
       <canvas
         ref={canvas} className="sky" role="img"
         aria-label={`${dir(center)}쪽 ${known(center) ? "수평선" : "(계산하지 않은 방향)"}. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
-        onTouchStart={(ev) => { drag.current = ev.touches[0].clientX; touchY.current = ev.touches[0].clientY; }}
+        onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
         onTouchMove={(ev) => {
-          const t = ev.touches[0];
-          // 화면을 위아래로 넘기는 손짓은 건드리지 않는다
-          if (Math.abs(t.clientY - touchY.current) > 10 && Math.abs(t.clientY - touchY.current) > Math.abs(t.clientX - (drag.current ?? t.clientX))) release();
-          else if (Math.abs(t.clientX - (drag.current ?? t.clientX)) > 2) { touchY.current = t.clientY; pan(t.clientX, ev.currentTarget.clientWidth); }
+          const t = ev.touches[0], from = start.current;
+          if (!from) return;
+          if (drag.current == null) {
+            const dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y);
+            if (Math.max(dx, dy) < 6) return;
+            if (dy > dx) return release(); // 화면을 위아래로 넘기는 손짓
+            drag.current = from.x;
+          }
+          pan(t.clientX, ev.currentTarget.clientWidth);
         }}
         onTouchEnd={release} onTouchCancel={release}
         onMouseDown={(ev) => { drag.current = ev.clientX; }}

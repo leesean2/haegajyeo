@@ -14,7 +14,7 @@ section { margin-top: 40px; }
 .big b { color: var(--sun); }
 .sky { display: block; width: calc(100% + 40px); margin: 0 -20px; height: 300px; touch-action: pan-y; cursor: ew-resize; }
 .meta, footer { font-size: 14px; color: var(--sub); }
-.meta { margin: 8px 0; min-height: 22px; }
+.meta { margin: 8px 0; min-height: 44px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .primary, .secondary { width: 100%; min-height: 52px; border-radius: 4px; border: 1px solid var(--sun); background: var(--sun); color: #14181c; font-weight: 800; }
 .secondary { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 700; }
