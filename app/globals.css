@@ -1,7 +1,5 @@
 :root { color-scheme: dark; --bg: #14181c; --ink: #f3ead8; --sub: #b0a693; --line: #333a40; --sun: #f0914a; }
 * { box-sizing: border-box; }
-/* 삼성 인터넷은 옆으로 미는 손짓을 가져가 수평선 밀기를 끊는다 */
-html, body { overscroll-behavior-x: none; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Pretendard Variable", Pretendard, system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 header, main, footer, .warn { max-width: 480px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 header { padding-top: 8px; font-weight: 800; }

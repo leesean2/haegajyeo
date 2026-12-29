@@ -72,6 +72,15 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   });
 
   const stop = () => { off.current(); off.current = () => {}; setLive(false); };
+  // 삼성 인터넷은 첫 밀기에서 pointer 이벤트를 끊어서 touch와 mouse를 따로 받는다.
+  const pan = (x: number, width: number) => {
+    const d = drag.current == null ? 0 : x - drag.current;
+    if (!d) return;
+    drag.current = x;
+    stop();
+    setLook((v) => ((v ?? e.az) - d * (SPAN / width) + 360) % 360);
+  };
+  const release = () => { drag.current = null; };
 
   async function compass() {
     if (live) return stop();
@@ -134,9 +143,12 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
       <canvas
         ref={canvas} className="sky" role="img"
         aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
-        onPointerDown={(ev) => { stop(); drag.current = ev.clientX; ev.currentTarget.setPointerCapture(ev.pointerId); }}
-        onPointerMove={(ev) => { if (drag.current == null) return; const d = ev.clientX - drag.current; drag.current = ev.clientX; setLook((center - d * (SPAN / ev.currentTarget.clientWidth) + 360) % 360); }}
-        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+        onTouchStart={(ev) => { drag.current = ev.touches[0].clientX; }}
+        onTouchMove={(ev) => pan(ev.touches[0].clientX, ev.currentTarget.clientWidth)}
+        onTouchEnd={release} onTouchCancel={release}
+        onMouseDown={(ev) => { drag.current = ev.clientX; }}
+        onMouseMove={(ev) => pan(ev.clientX, ev.currentTarget.clientWidth)}
+        onMouseUp={release} onMouseLeave={release}
       />
       <p className="meta">
         {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
