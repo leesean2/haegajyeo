@@ -32,6 +32,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const [look, setLook] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState("");
+  const [findNote, setFindNote] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[]>([]);
   const [saved, setSaved] = useState<Found[]>([]);
@@ -137,10 +138,10 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   }
 
   const keep = (list: Found[]) => { setSaved(list); try { localStorage.setItem(SAVED, JSON.stringify(list)); } catch {} };
-  const home = () => { asked.current++; setSpot(first); setLook(null); setNote(""); };
+  const home = () => { asked.current++; setSpot(first); setLook(null); setNote(""); setFindNote(""); };
 
   // 고른 곳의 수평선을 휴대폰에서 바로 계산한다. picked가 없으면 지금 내 위치다.
-  async function compute(name: string, lat: number, lon: number, picked?: Found) {
+  async function compute(name: string, lat: number, lon: number, setNote: (text: string) => void, picked?: Found) {
     const mine = ++asked.current;
     setNote("주변 높이를 받는 중입니다.");
     const slow = setTimeout(() => setNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
@@ -159,7 +160,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
 
   async function show(f: Found, remember = true) {
     stop(); setResults([]);
-    if ((await compute(f.name, f.lat, f.lon, f)) && remember) {
+    if ((await compute(f.name, f.lat, f.lon, setFindNote, f)) && remember) {
       let list: Found[] = [];
       try { list = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); } catch {}
       keep([f, ...list.filter((x) => x.lat !== f.lat || x.lon !== f.lon)].slice(0, 5));
@@ -173,7 +174,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     const at = coords(q);
     if (at) return show(at);
     const mine = ++asked.current;
-    setResults([]); setNote("장소를 찾는 중입니다.");
+    setResults([]); setFindNote("장소를 찾는 중입니다.");
     try {
       const ask = async (text: string) => {
         const res = await fetch(searchUrl(text), { signal: AbortSignal.timeout(15_000) });
@@ -188,9 +189,9 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       }
       if (mine !== asked.current) return;
       setResults(list);
-      setNote(list.length ? "" : "찾지 못했습니다. 봉우리 이름이나 \"37.65, 126.97\" 같은 좌표로 적어 보세요.");
+      setFindNote(list.length ? "" : "찾지 못했습니다. 봉우리 이름이나 \"37.65, 126.97\" 같은 좌표로 적어 보세요.");
     } catch {
-      if (mine === asked.current) setNote("장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.");
+      if (mine === asked.current) setFindNote("장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.");
     }
   }
 
@@ -202,7 +203,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (mine !== asked.current) return;
       if (!inKorea(coords.latitude, coords.longitude)) return setNote("지금은 국내 위치만 계산합니다.");
-      compute("지금 내 위치", coords.latitude, coords.longitude);
+      compute("지금 내 위치", coords.latitude, coords.longitude, setNote);
     }, () => setNote("위치를 받지 못했습니다. 위치 권한을 확인해 주세요."), { timeout: 15_000 });
   }
 
@@ -245,7 +246,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
         <input type="search" value={query} maxLength={40} onChange={(ev) => setQuery(ev.target.value)} placeholder="산봉우리, 바닷가 이름 (예: 천왕봉)" aria-label="해를 볼 곳 이름" />
         <button className="secondary">찾기</button>
       </form>
-      <p className="meta status" role="status">{note}</p>
+      <p className="meta status" role="status">{findNote}</p>
       {results.length > 0 && <ul className="found">
         {results.map((f) => <li key={`${f.lat},${f.lon}`}><button onClick={() => show(f)}><b>{f.name}</b> <span>{f.where}{f.ele ? ` · ${Math.round(f.ele)}m` : ""}</span></button></li>)}
       </ul>}
@@ -292,6 +293,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       </div>
       <button className="text" onClick={here}>지금 내 위치에서 보기</button>
       {spot !== first && <button className="text" onClick={home}>{first.name}(으)로 돌아가기</button>}
+      <p className="meta status" role="status">{note}</p>
     </section>
   );
 }
