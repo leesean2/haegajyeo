@@ -35,7 +35,7 @@ section { margin-top: 40px; }
 .saved .text { margin: 0 0 0 10px; }
 .drop { min-width: 36px; min-height: 44px; border: 0; background: none; color: var(--sub); }
 .name { margin: 0; font-variant-numeric: tabular-nums; }
-.big { margin: 6px 0 0; font-size: 44px; font-weight: 900; line-height: 1.2; }
+.big { margin: 6px 0 0; font-size: 44px; font-weight: 900; line-height: 1.2; text-wrap: balance; }
 .big b { color: #ffdf9e; } /* 삼성 인터넷 어두운 화면은 더 진한 노랑을 갈색으로 바꾼다 */
 .sky { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: ew-resize; }
 .meta, footer { font-size: 14px; color: var(--sub); }
@@ -68,6 +68,7 @@ footer { margin-top: 48px; padding-bottom: 32px; }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .dock .primary { display: none; }
   .mouse { display: block; }
+  .swipe { display: none; }
 }
 /* 넓은 화면: 풍경은 창 전체, 글과 목록은 가운데 1080px */
 @media (min-width: 900px) {
@@ -83,13 +84,13 @@ footer { margin-top: 48px; padding-bottom: 32px; }
   .viewer .words h1 { font-size: 19px; }
   .name { font-size: 19px; }
   .big { font-size: 68px; }
-  .big br { display: none; }
   .words { max-width: 800px; }
   .why { font-size: 16px; }
   .dock { bottom: 28px; text-align: left; }
   .dock .primary { width: 320px; }
   .dock .more { padding: 0; }
   .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-items: start; }
+  .when { margin-top: 0; }
   .rows, .talk { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 28px; }
   .talk { grid-template-columns: 1fr 1fr; }
 }

@@ -7,7 +7,7 @@ import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise
 
 // 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
 const spanOf = (width: number) => (width >= 900 ? 110 : 50);
-const TALL = 3, HORIZON = 0.68; // 세로를 키우는 배수, 수평선 위치
+const TALL = 3, HORIZON = 0.68; // 세로를 키우는 최대 배수, 수평선 위치
 // 하늘(위에서 아래), 바다, 땅(가까운 것부터)
 const DUSK = { sky: ["#231f47", "#6b3a6e", "#d65f4f", "#ffb45e"], sea: "#a0495a", sun: "#ffcf5c", land: ["#171320", "#512c47", "#8a4258"] };
 const DAWN = { sky: ["#141a3a", "#3f3d74", "#b4668a", "#f7b28a"], sea: "#7a5a80", sun: "#ffd9a0", land: ["#171320", "#3d2f55", "#6d4a72"] };
@@ -45,6 +45,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const asked = useRef(0); // 늦게 온 답이 새로 고른 곳을 덮지 않게
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
+  const words_ = useRef<HTMLDivElement>(null);
   const off = useRef<() => void>(() => {});
   const [width, setWidth] = useState(0);
   const SPAN = spanOf(width); // 화면에 담는 방위
@@ -90,7 +91,13 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     x.setTransform(r, 0, 0, r, 0, 0);
     const base = Math.round(h * HORIZON), tone = rise ? DAWN : DUSK;
     const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
-    const Y = (deg: number) => base - deg * TALL * (w / SPAN);
+    // 높은 산이 앞을 막는 곳은 덜 키워, 산과 해가 위의 글을 덮지 않게 한다
+    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
+    let top = sun.alt;
+    for (let a = Math.floor(e.az - SPAN / 2); a <= e.az + SPAN / 2; a++) top = Math.max(top, at(profile, a).deg);
+    const below = words_.current!.offsetTop + words_.current!.offsetHeight;
+    const tall = Math.min(TALL, (base - below - 32) / (top * (w / SPAN)));
+    const Y = (deg: number) => base - deg * tall * (w / SPAN);
     const fade = (from: number, to: number, colors: [number, string][]) => {
       const g = x.createLinearGradient(0, from, 0, to);
       for (const [at, color] of colors) g.addColorStop(at, color);
@@ -98,7 +105,6 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     };
     x.fillStyle = fade(0, base, [0, 0.35, 0.72, 1].map((v, i) => [v, tone.sky[i]])); x.fillRect(0, 0, w, base);
     // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리에 그린다
-    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
     const sx = X(sun.az), sy = Y(sun.alt);
     const glow = x.createRadialGradient(sx, sy, 0, sx, sy, 90);
     glow.addColorStop(0, "rgba(255,210,122,.8)"); glow.addColorStop(1, "rgba(255,210,122,0)");
@@ -288,10 +294,10 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
           <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
           <button aria-pressed={rise} onClick={() => turn(true)}>{(now.slice(5, 7) === "12" || now.slice(5) === "01-01") ? "새해 해돋이" : "해돋이"}</button>
         </div>
-        <div className="words">
+        <div className="words" ref={words_}>
           <h1>{titles[rise ? 1 : 0]}</h1>
           <p className="name">{spot.name} · {label} {hm(e.gone)}</p>
-          <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b> <br />{rise ? "떠요" : "져요"}</p>
+          <p className="big" aria-live="polite">해가 <b>{words[e.kind].replace("·", "\u2060·\u2060")}</b> {rise ? "떠요" : "져요"}</p>
           <p className="why">
             {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
               ? <button className="text" onClick={() => setLook(null)}>해 {rise ? "뜨는" : "지는"} 쪽({dir(e.az)})으로 돌아가기</button>
@@ -307,7 +313,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
           <button className="more" onClick={() => document.getElementById("more")!.scrollIntoView({ behavior: "smooth" })}>내려서 다른 곳 찾기 ⌄</button>
         </div>
       </div>
-      <p className="meta tall" id="more">수평선을 옆으로 밀어 둘러봅니다. 지형이 잘 보이도록 높이를 {TALL}배로 키워 그렸습니다.</p>
+      <p className="meta tall" id="more"><span className="swipe">수평선을 옆으로 밀어 둘러봅니다. </span>지형이 잘 보이도록 높이를 키워 그렸습니다(최대 {TALL}배).</p>
       <div className="panel">
       <div>
       <form className="find" onSubmit={search}>
