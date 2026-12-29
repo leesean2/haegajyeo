@@ -59,5 +59,5 @@ export function seaText(kinds: string[], rise = false) {
 export function ics(title: string, gone: Date, url: string) {
   const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haegajyeo//KO", "BEGIN:VEVENT", `UID:${f(gone)}-${encodeURIComponent(title)}@haegajyeo`, `DTSTAMP:${f(new Date())}`,
-    `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${title}`, `DESCRIPTION:${url}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${title}`, `DESCRIPTION:${url}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }

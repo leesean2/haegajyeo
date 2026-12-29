@@ -95,7 +95,9 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
     let top = sun.alt;
     for (let a = Math.floor(e.az - SPAN / 2); a <= e.az + SPAN / 2; a++) top = Math.max(top, at(profile, a).deg);
-    const below = words_.current!.offsetTop + words_.current!.offsetHeight;
+    // 아래 설명 줄은 밀 때 길이가 바뀌므로, 큰 문장 아래에 설명 자리를 고정으로 둔다. 안 그러면 땅이 위아래로 튄다.
+    const big = words_.current!.querySelector<HTMLElement>(".big")!;
+    const below = words_.current!.offsetTop + big.offsetTop + big.offsetHeight + 60;
     const tall = Math.min(TALL, (base - below - 32) / (top * (w / SPAN)));
     const Y = (deg: number) => base - deg * tall * (w / SPAN);
     const fade = (from: number, to: number, colors: [number, string][]) => {
