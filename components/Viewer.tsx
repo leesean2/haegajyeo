@@ -5,7 +5,10 @@ import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
 import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise, points, RISE, seaText, WHERE } from "../lib/view.ts";
 
-const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높이, 수평선 위치, 1도의 픽셀
+const SPAN = 50, TALL = 3, HORIZON = 0.68; // 화면에 담는 방위, 세로를 키우는 배수, 수평선 위치
+// 하늘(위에서 아래), 바다, 땅(가까운 것부터)
+const DUSK = { sky: ["#231f47", "#6b3a6e", "#d65f4f", "#ffb45e"], sea: "#a0495a", sun: "#ffcf5c", land: ["#171320", "#512c47", "#8a4258"] };
+const DAWN = { sky: ["#141a3a", "#3f3d74", "#b4668a", "#f7b28a"], sea: "#7a5a80", sun: "#ffd9a0", land: ["#171320", "#3d2f55", "#6d4a72"] };
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
 const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
 
@@ -33,6 +36,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const [live, setLive] = useState(false);
   const [note, setNote] = useState("");
   const [findNote, setFindNote] = useState("");
+  const [skyNote, setSkyNote] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[]>([]);
   const [saved, setSaved] = useState<Found[]>([]);
@@ -76,32 +80,50 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
 
   useEffect(() => {
     const c = canvas.current!, x = c.getContext("2d")!;
-    const w = c.clientWidth, r = devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight, r = devicePixelRatio || 1;
     // 크기가 같을 때 버퍼를 새로 만들면 프레임이 밀린다
-    if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = H * r; }
+    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     x.setTransform(r, 0, 0, r, 0, 0);
+    const base = Math.round(h * HORIZON), tone = rise ? DAWN : DUSK;
     const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
-    const Y = (deg: number) => BASE - deg * PX;
-    x.fillStyle = "#e9a15c"; x.fillRect(0, 0, w, H);
-    x.fillStyle = "#f2c078"; x.fillRect(0, BASE - 60, w, 60);
+    const Y = (deg: number) => base - deg * TALL * (w / SPAN);
+    const fade = (from: number, to: number, colors: [number, string][]) => {
+      const g = x.createLinearGradient(0, from, 0, to);
+      for (const [at, color] of colors) g.addColorStop(at, color);
+      return g;
+    };
+    x.fillStyle = fade(0, base, [0, 0.35, 0.72, 1].map((v, i) => [v, tone.sky[i]])); x.fillRect(0, 0, w, base);
+    // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리에 그린다
+    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
+    const sx = X(sun.az), sy = Y(sun.alt);
+    const glow = x.createRadialGradient(sx, sy, 0, sx, sy, 90);
+    glow.addColorStop(0, "rgba(255,210,122,.8)"); glow.addColorStop(1, "rgba(255,210,122,0)");
+    x.fillStyle = glow; x.fillRect(sx - 90, sy - 90, 180, 180);
     // 해가 지나는 길
-    x.strokeStyle = "#7a3b17"; x.setLineDash([4, 6]); x.beginPath();
+    x.strokeStyle = "rgba(255,255,255,.55)"; x.setLineDash([2, 6]); x.beginPath();
     // 화면 밖 먼 점은 잇지 않는다. 이으면 반대편을 볼 때 선이 화면을 가로지른다.
     for (const p of path) if (Math.abs(((p.az - center + 540) % 360) - 180) < 90) x.lineTo(X(p.az), Y(p.alt));
     x.stroke(); x.setLineDash([]);
-    // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리에 그린다
-    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
-    x.fillStyle = "#c8321b"; x.beginPath(); x.arc(X(sun.az), Y(sun.alt), 16, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#1c4a5e"; x.fillRect(0, BASE, w, H - BASE);
+    x.fillStyle = tone.sun; x.beginPath(); x.arc(sx, sy, 24, 0, Math.PI * 2); x.fill();
+    x.fillStyle = fade(base, h, [[0, tone.sea], [1, "#14181c"]]); x.fillRect(0, base, w, h - base);
+    if (e.kind === "바다") {
+      // 바다에 비친 해
+      x.fillStyle = "#ffc46b";
+      for (let i = 0; i < 12; i++) { x.globalAlpha = 0.75 - i * 0.055; x.fillRect(sx - 34 + i * 2 + (i % 2) * 9, base + 44 + i * 9, 68 - i * 4, 3); }
+      x.globalAlpha = 1;
+    }
+    // 땅은 거리에 따라 색을 나눠, 먼 것부터 그린다
     const left = Math.floor(center - SPAN / 2) - 1, right = Math.ceil(center + SPAN / 2) + 1;
-    x.fillStyle = "#14181c"; x.beginPath(); x.moveTo(X(left), BASE);
-    for (let a = left; a <= right; a++) { const p = at(profile, a); x.lineTo(X(a), p.km ? Y(Math.max(p.deg, 0.25)) : BASE); }
-    x.lineTo(X(right), BASE); x.fill();
-    x.fillStyle = "#f3ead8"; x.font = "14px system-ui"; x.textAlign = "center";
+    for (const [band, near, far] of [[2, 8, Infinity], [1, 2, 8], [0, 0, 2]]) {
+      x.fillStyle = tone.land[band]; x.beginPath(); x.moveTo(X(left), base + 1);
+      for (let a = left; a <= right; a++) { const p = at(profile, a); x.lineTo(X(a), p.km && p.km >= near && p.km < far ? Y(Math.max(p.deg, 0.25)) : base); }
+      x.lineTo(X(right), base + 1); x.fill();
+    }
+    x.fillStyle = "#f3ead8"; x.font = "13px system-ui"; x.textAlign = "center";
     for (let a = Math.ceil((center - SPAN / 2) / 15) * 15; a <= center + SPAN / 2; a += 15) {
-      x.fillRect(X(a), H - 30, 1, 6);
+      x.fillRect(X(a), base + 10, 1, 5);
       const n = (a + 360) % 360; // 북쪽을 넘어가도 0~359로 적는다
-      x.fillText(n % 45 === 0 ? dir(n) : `${n}°`, X(a), H - 8);
+      x.fillText(n % 45 === 0 ? dir(n) : `${n}°`, X(a), base + 30);
     }
   });
 
@@ -120,25 +142,25 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   async function compass() {
     if (live) return stop();
     const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
-    if (D.requestPermission && (await D.requestPermission().catch(() => "denied")) !== "granted") return setNote("방향 권한이 없어 손가락으로 밀어 봅니다.");
+    if (D.requestPermission && (await D.requestPermission().catch(() => "denied")) !== "granted") return setSkyNote("방향 권한이 없어 손가락으로 밀어 봅니다.");
     let got = false;
     const on = (ev: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
       const h = ev.webkitCompassHeading ?? (ev.absolute && ev.alpha != null ? heading(ev.alpha, ev.beta ?? 90, ev.gamma ?? 0) : null);
       if (h == null) return;
-      got = true; setNote("");
+      got = true; setSkyNote("");
       const to = trueNorth(h);
       setLook((v) => (v == null ? to : ease(v, to)));
     };
     const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     setLook(null);
     window.addEventListener(name, on as EventListener);
-    const timer = setTimeout(() => { if (!got) { stop(); setNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
+    const timer = setTimeout(() => { if (!got) { stop(); setSkyNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
     off.current = () => { clearTimeout(timer); window.removeEventListener(name, on as EventListener); };
     setLive(true);
   }
 
   const keep = (list: Found[]) => { setSaved(list); try { localStorage.setItem(SAVED, JSON.stringify(list)); } catch {} };
-  const home = () => { asked.current++; setSpot(first); setLook(null); setNote(""); setFindNote(""); };
+  const home = () => { asked.current++; setSpot(first); setLook(null); setNote(""); setFindNote(""); setSkyNote(""); };
 
   // 고른 곳의 수평선을 휴대폰에서 바로 계산한다. picked가 없으면 지금 내 위치다.
   async function compute(name: string, lat: number, lon: number, setNote: (text: string) => void, picked?: Found) {
@@ -232,16 +254,55 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     } catch {}
   }
 
-  const turn = (to: boolean) => { setRise(to); setMonth(0); setLook(null); setNote(""); };
+  const turn = (to: boolean) => { setRise(to); setMonth(0); setLook(null); setNote(""); setSkyNote(""); };
   const late = Math.round((e.gone.getTime() - e.set.getTime()) / 60_000);
 
   return (
     <section className="viewer">
-      <h1>{titles[rise ? 1 : 0]}</h1>
-      <div className="turn" role="group" aria-label="해넘이와 해돋이">
-        <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
-        <button aria-pressed={rise} onClick={() => turn(true)}>해돋이{(now.slice(5, 7) === "12" || now.slice(5) === "01-01") && " · 새해 첫 해"}</button>
+      <div className="stage">
+        <canvas
+          ref={canvas} className="sky" role="img"
+          aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${words[e.kind]} ${rise ? "뜹니다" : "사라집니다"}.`}
+          onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
+          onTouchMove={(ev) => {
+            const t = ev.touches[0], from = start.current;
+            if (!from) return;
+            if (drag.current == null) {
+              const dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y);
+              if (Math.max(dx, dy) < 6) return;
+              if (dy > dx) return release(); // 화면을 위아래로 넘기는 손짓
+              drag.current = from.x;
+            }
+            pan(t.clientX, ev.currentTarget.clientWidth);
+          }}
+          onTouchEnd={release} onTouchCancel={release}
+          onMouseDown={(ev) => { drag.current = ev.clientX; }}
+          onMouseMove={(ev) => pan(ev.clientX, ev.currentTarget.clientWidth)}
+          onMouseUp={release} onMouseLeave={release}
+        />
+        <div className="turn" role="group" aria-label="해넘이와 해돋이">
+          <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
+          <button aria-pressed={rise} onClick={() => turn(true)}>{(now.slice(5, 7) === "12" || now.slice(5) === "01-01") ? "새해 해돋이" : "해돋이"}</button>
+        </div>
+        <div className="words">
+          <h1>{titles[rise ? 1 : 0]}</h1>
+          <p className="name">{spot.name} · {label} {hm(e.gone)}</p>
+          <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b><br />{rise ? "떠요" : "져요"}</p>
+          <p className="why">
+            {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
+              ? <button className="text" onClick={() => setLook(null)}>해 {rise ? "뜨는" : "지는"} 쪽({dir(e.az)})으로 돌아가기</button>
+              : e.point.km ? `${e.point.km}km 앞, 높이 ${e.point.m}m인 땅${rise ? " 위로 올라옵니다" : "에 가려집니다"}.` : "앞을 가리는 땅이 없습니다."}
+            {!rise && late < -3 && ` 달력의 해넘이(${hm(e.set)})보다 ${-late}분 먼저 사라집니다.`}
+            {rise && Math.abs(late) > 3 && ` 달력의 해돋이(${hm(e.set)})보다 ${Math.abs(late)}분 ${late > 0 ? "늦게" : "먼저"} 보입니다.`}
+          </p>
+        </div>
+        <div className="dock">
+          <p className="status" role="status">{skyNote}</p>
+          <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸 돌려 보기"}</button>
+          <button className="more" onClick={() => document.getElementById("more")!.scrollIntoView({ behavior: "smooth" })}>내려서 다른 곳 찾기 ⌄</button>
+        </div>
       </div>
+      <p className="meta tall" id="more">수평선을 옆으로 밀어 둘러봅니다. 지형이 잘 보이도록 높이를 {TALL}배로 키워 그렸습니다.</p>
       <form className="find" onSubmit={search}>
         <input type="search" value={query} maxLength={40} onChange={(ev) => setQuery(ev.target.value)} placeholder="산봉우리, 바닷가 이름 (예: 천왕봉)" aria-label="해를 볼 곳 이름" />
         <button className="secondary">찾기</button>
@@ -252,36 +313,6 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
       </ul>}
       {saved.length > 0 && <p className="crumb saved">내 장소 {saved.map((f) => <span key={`${f.lat},${f.lon}`}><button className="text" onClick={() => show(f)}>{f.name}</button><button className="drop" aria-label={`${f.name} 지우기`} onClick={() => keep(saved.filter((x) => x !== f))}>×</button></span>)}</p>}
       {rise && spots}
-      <p className="name">{spot.name}, {label} {hm(e.gone)}</p>
-      <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b> {rise ? "떠요" : "져요"}</p>
-      <canvas
-        ref={canvas} className="sky" role="img"
-        aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${words[e.kind]} ${rise ? "뜹니다" : "사라집니다"}.`}
-        onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
-        onTouchMove={(ev) => {
-          const t = ev.touches[0], from = start.current;
-          if (!from) return;
-          if (drag.current == null) {
-            const dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y);
-            if (Math.max(dx, dy) < 6) return;
-            if (dy > dx) return release(); // 화면을 위아래로 넘기는 손짓
-            drag.current = from.x;
-          }
-          pan(t.clientX, ev.currentTarget.clientWidth);
-        }}
-        onTouchEnd={release} onTouchCancel={release}
-        onMouseDown={(ev) => { drag.current = ev.clientX; }}
-        onMouseMove={(ev) => pan(ev.clientX, ev.currentTarget.clientWidth)}
-        onMouseUp={release} onMouseLeave={release}
-      />
-      <p className="meta">
-        {Math.abs(((center - e.az + 540) % 360) - 180) > SPAN / 2
-          ? <button className="text" onClick={() => setLook(null)}>해 {rise ? "뜨는" : "지는"} 쪽({dir(e.az)})으로 돌아가기</button>
-          : e.point.km ? `${e.point.km}km 앞, 높이 ${e.point.m}m인 땅${rise ? " 위로 올라옵니다" : "에 가려집니다"}.` : "앞을 가리는 땅이 없습니다."}
-        {!rise && late < -3 && ` 달력의 해넘이(${hm(e.set)})보다 ${-late}분 먼저 사라집니다.`}
-        {rise && Math.abs(late) > 3 && ` 달력의 해돋이(${hm(e.set)})보다 ${Math.abs(late)}분 ${late > 0 ? "늦게" : "먼저"} 보입니다.`}
-      </p>
-      <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸을 돌려 보기"}</button>
       <label className="when">언제 <b>{label}</b>
         <input type="range" min={0} max={12} value={month} onChange={(ev) => { setMonth(+ev.target.value); setNewYear(false); setLook(null); }} />
       </label>

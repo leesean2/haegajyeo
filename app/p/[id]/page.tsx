@@ -24,8 +24,8 @@ export default async function Page({ params }: Props) {
   const claims = claimsOf(p.id);
   return (
     <>
-      <p className="crumb"><Link prefetch={false} href="/">장소 모두 보기</Link></p>
       <Viewer key={p.id} spot={{ ...p, rows: rows(p.id) }} date={answers.at} titles={[`${p.name}, 해는 어디로 질까?`, `${p.name}, 해는 어디서 뜰까?`]} />
+      <p className="crumb"><Link prefetch={false} href="/">장소 모두 보기</Link></p>
       {!p.rise && <section>
         <h2>AI가 말한 {p.name}의 노을</h2>
         {claims.length > 8 && <p className="meta">문장 {claims.length}개 중 최근 8개입니다.</p>}
