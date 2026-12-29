@@ -16,8 +16,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#e9a15c", color: "#14181c", fontFamily: "P" }}>
       <div style={{ display: "flex", flexDirection: "column", padding: 72 }}>
-        <div style={{ fontSize: 76 }}>{p ? p.name : "해가 저기로 져요"}</div>
-        <div style={{ fontSize: 36, marginTop: 18 }}>{p ? (p.rise ? "해가 바다에서 뜰까, 산 위로 뜰까?" : "해가 바다로 질까, 산 뒤로 질까?") : "AI가 말한 노을, 오늘도 바다로 질까?"}</div>
+        <div style={{ fontSize: 76 }}>{p ? p.name : "해가 저기서 뜨고 져요"}</div>
+        <div style={{ fontSize: 36, marginTop: 18 }}>{p ? (p.rise ? "해가 바다에서 뜰까, 산 위로 뜰까?" : "해가 바다로 질까, 산 뒤로 질까?") : "해는 어디서 뜨고, 어디로 질까?"}</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "flex-end", height: 200 }}>

@@ -6,7 +6,7 @@ import { answers, shareImage, SITE } from "../lib/data.ts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "해가 저기로 져요: AI가 말한 노을, 오늘도 바다로 질까", template: "%s | 해가 저기로 져요" },
+  title: { default: "해가 저기서 뜨고 져요: AI가 말한 노을과 새해 첫 해", template: "%s | 해가 저기서 뜨고 져요" },
   description: "AI가 노을 명소라고 한 곳에서 해가 바다로 지는지 산 뒤로 지는지, 휴대폰을 돌려 봅니다. 새해 첫 해가 어디서 뜨는지도 봅니다.",
   openGraph: shareImage("home"),
   twitter: { card: "summary_large_image" },
@@ -23,7 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </head>
       )}
       <body>
-        <header><Link prefetch={false} href="/">해가 저기로 져요</Link></header>
+        <header><Link prefetch={false} href="/">해가 저기서 뜨고 져요</Link></header>
         {answers.failed && <p className="warn">{answers.failed}에 AI 답을 새로 받지 못해 지난 자료를 보여 줍니다.</p>}
         <main>{children}</main>
         <footer>
