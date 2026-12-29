@@ -81,6 +81,7 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     setLook((v) => ((v ?? e.az) - d * (SPAN / width) + 360) % 360);
   };
   const release = () => { drag.current = null; };
+  const touchY = useRef(0);
 
   async function compass() {
     if (live) return stop();
@@ -143,8 +144,13 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
       <canvas
         ref={canvas} className="sky" role="img"
         aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${WHERE[e.kind]} 사라집니다.`}
-        onTouchStart={(ev) => { drag.current = ev.touches[0].clientX; }}
-        onTouchMove={(ev) => pan(ev.touches[0].clientX, ev.currentTarget.clientWidth)}
+        onTouchStart={(ev) => { drag.current = ev.touches[0].clientX; touchY.current = ev.touches[0].clientY; }}
+        onTouchMove={(ev) => {
+          const t = ev.touches[0];
+          // 화면을 위아래로 넘기는 손짓은 건드리지 않는다
+          if (Math.abs(t.clientY - touchY.current) > 10 && Math.abs(t.clientY - touchY.current) > Math.abs(t.clientX - (drag.current ?? t.clientX))) release();
+          else if (Math.abs(t.clientX - (drag.current ?? t.clientX)) > 2) { touchY.current = t.clientY; pan(t.clientX, ev.currentTarget.clientWidth); }
+        }}
         onTouchEnd={release} onTouchCancel={release}
         onMouseDown={(ev) => { drag.current = ev.clientX; }}
         onMouseMove={(ev) => pan(ev.clientX, ev.currentTarget.clientWidth)}
