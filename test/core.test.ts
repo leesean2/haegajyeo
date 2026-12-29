@@ -4,6 +4,7 @@ import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { at, dayOf, inKorea, morning, newYearDay, nextRise, points, seaText } from "../lib/view.ts";
 import { about, quote, SUNSET } from "../lib/claims.ts";
+import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
   const s = sunset("2026-12-29", 37.5665, 126.978);
@@ -109,4 +110,27 @@ test("새해 첫날과 다음 해돋이 날짜", () => {
 test("해돋이 달 말", () => {
   assert.equal(seaText(Array(12).fill("바다"), true), "일 년 내내 바다에서 뜹니다.");
   assert.equal(seaText(Array(12).fill("산·섬"), true), "달마다 15일을 보면, 바다에서 뜨는 달이 없습니다.");
+});
+
+test("검색 결과는 국내의 산을 높은 순으로 먼저 보여 준다", () => {
+  const row = (name: string, type: string, lat: string, ele?: string, where = "가, 나") => ({ name, type, lat, lon: "127", display_name: `${name}, ${where}, 대한민국`, extratags: ele ? { ele } : null });
+  const got = found([row("남산", "station", "36"), row("남산", "peak", "36.1", "188.5", "부산"), row("남산", "peak", "36.2", "267", "서울"), row("남산", "peak", "36.2", "267", "서울"), row("남산", "peak", "35.0", undefined, "외국")].concat({ ...row("후지", "peak", "35.3", "3776"), lon: "138.7" }));
+  assert.deepEqual(got.map((f) => [f.where, f.ele]), [["서울", 267], ["부산", 188.5], ["외국", undefined], ["가 나", undefined]]);
+});
+
+test("좌표를 적거나 주소에 담아 장소를 고른다", () => {
+  assert.deepEqual(coords("37.6584, 126.9780"), { name: "37.6584, 126.9780", where: "", lat: 37.6584, lon: 126.978 });
+  assert.equal(coords("북한산"), null);
+  assert.equal(coords("35.68, 139.76"), null);
+  const spot = { name: "북한산(백운대) & 친구", lat: 37.65874, lon: 126.97797, ele: 835.57 };
+  const back = fromHash(`#rise&${toHash(spot)}`);
+  assert.deepEqual(back, { name: "북한산(백운대) & 친구", where: "", lat: 37.65874, lon: 126.97797, ele: 836 });
+  assert.equal(fromHash("#at=1,2,3,x"), null);
+  assert.equal(fromHash("#rise"), null);
+});
+
+test("산꼭대기 높이를 알면 그 높이에서 본다", async () => {
+  const height = async (lat: number, lon: number) => (lat === 37 && lon === 127 ? 700 : 750);
+  const low = await horizon(37, 127, [90], height), top = await horizon(37, 127, [90], height, 836);
+  assert.ok(top[0].deg < low[0].deg);
 });

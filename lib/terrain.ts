@@ -19,8 +19,9 @@ export function sampler(load: (z: number, x: number, y: number) => Promise<{ dat
   };
 }
 
-export async function horizon(lat: number, lon: number, azimuths: number[], height: Height): Promise<Point[]> {
-  const eye = Math.max(await height(lat, lon, 11), 0) + 1.6;
+export async function horizon(lat: number, lon: number, azimuths: number[], height: Height, ground?: number): Promise<Point[]> {
+  // 높이 타일은 산꼭대기를 뭉툭하게 만들어, 알려진 높이가 있으면 그것을 쓴다
+  const eye = Math.max(ground ?? (await height(lat, lon, 11)), 0) + 1.6;
   const ds: number[] = [];
   for (let d = 300; d < 2000; d += 100) ds.push(d);
   for (let d = 2000; d < 12000; d += 300) ds.push(d);

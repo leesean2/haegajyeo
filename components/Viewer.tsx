@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { coords, found, fromHash, searchUrl, toHash, type Found } from "../lib/find.ts";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
 import { at, dayOf, evening, ics, inKorea, months, morning, newYearDay, nextRise, points, RISE, seaText, WHERE } from "../lib/view.ts";
@@ -8,7 +9,8 @@ const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높�
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
 const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
 
-type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][]; rise?: boolean };
+type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][]; rise?: boolean; picked?: Found };
+const SAVED = "haegajyeo.places";
 
 const browserHeight = () => sampler(async (z, x, y) => {
   const res = await fetch(tileUrl(z, x, y), { signal: AbortSignal.timeout(20_000) });
@@ -30,6 +32,10 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   const [look, setLook] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Found[]>([]);
+  const [saved, setSaved] = useState<Found[]>([]);
+  const asked = useRef(0); // 늦게 온 답이 새로 고른 곳을 덮지 않게
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
   const off = useRef<() => void>(() => {});
@@ -41,8 +47,12 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     setMorningDay(nextRise(new Date()));
     // 연말에는 새해 첫 해를 먼저 보여 준다
     setNewYear(t.slice(5, 7) === "12" || t.slice(5) === "01-01");
-    if (location.hash === "#rise") setRise(true);
-    if (location.hash === "#set") setRise(false);
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.has("rise")) setRise(true);
+    if (h.has("set")) setRise(false);
+    const shared = fromHash(location.hash);
+    if (shared) show(shared, false);
+    try { setSaved(JSON.parse(localStorage.getItem(SAVED) ?? "[]")); } catch {}
     const size = () => setWidth(innerWidth);
     addEventListener("resize", size);
     return () => { removeEventListener("resize", size); off.current(); };
@@ -126,26 +136,83 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
     setLive(true);
   }
 
+  const keep = (list: Found[]) => { setSaved(list); try { localStorage.setItem(SAVED, JSON.stringify(list)); } catch {} };
+  const home = () => { asked.current++; setSpot(first); setLook(null); setNote(""); };
+
+  // 고른 곳의 수평선을 휴대폰에서 바로 계산한다. picked가 없으면 지금 내 위치다.
+  async function compute(name: string, lat: number, lon: number, picked?: Found) {
+    const mine = ++asked.current;
+    setNote("주변 높이를 받는 중입니다.");
+    const slow = setTimeout(() => setNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
+    try {
+      const height = browserHeight();
+      const got = await horizon(lat, lon, AZ, height, picked?.ele ?? (await height(lat, lon, 14)));
+      if (mine !== asked.current) return false;
+      setSpot({ id: "", name, lat, lon, rows: got.map((p) => [p.deg, p.km, p.m]), picked });
+      setLook(null); setNote("");
+      return true;
+    } catch {
+      if (mine === asked.current) setNote("높이 자료를 받지 못했습니다. 연결을 확인하고 다시 눌러 주세요.");
+      return false;
+    } finally { clearTimeout(slow); }
+  }
+
+  async function show(f: Found, remember = true) {
+    stop(); setResults([]);
+    if ((await compute(f.name, f.lat, f.lon, f)) && remember) {
+      let list: Found[] = [];
+      try { list = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); } catch {}
+      keep([f, ...list.filter((x) => x.lat !== f.lat || x.lon !== f.lon)].slice(0, 5));
+    }
+  }
+
+  async function search(ev: React.FormEvent) {
+    ev.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    const at = coords(q);
+    if (at) return show(at);
+    const mine = ++asked.current;
+    setResults([]); setNote("장소를 찾는 중입니다.");
+    try {
+      const ask = async (text: string) => {
+        const res = await fetch(searchUrl(text), { signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) throw new Error(String(res.status));
+        return found(await res.json());
+      };
+      let list = await ask(q);
+      // "지리산 천왕봉"처럼 적으면 못 찾아, 봉우리 이름만으로 한 번 더 묻는다. 1초에 한 번이 이용 규칙이다.
+      if (!list.length && /\s/.test(q)) {
+        await new Promise((r) => setTimeout(r, 1100));
+        list = await ask(q.split(/\s+/).at(-1)!);
+      }
+      if (mine !== asked.current) return;
+      setResults(list);
+      setNote(list.length ? "" : "찾지 못했습니다. 봉우리 이름이나 \"37.65, 126.97\" 같은 좌표로 적어 보세요.");
+    } catch {
+      if (mine === asked.current) setNote("장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.");
+    }
+  }
+
   function here() {
     if (!navigator.geolocation) return setNote("이 브라우저는 위치를 알 수 없습니다.");
     stop();
+    const mine = ++asked.current;
     setNote("위치를 확인하는 중입니다.");
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (mine !== asked.current) return;
       if (!inKorea(coords.latitude, coords.longitude)) return setNote("지금은 국내 위치만 계산합니다.");
-      setNote("주변 높이를 받는 중입니다.");
-      const slow = setTimeout(() => setNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
-      try {
-        const got = await horizon(coords.latitude, coords.longitude, AZ, browserHeight());
-        setSpot({ id: "", name: "지금 내 위치", lat: coords.latitude, lon: coords.longitude, rows: got.map((p) => [p.deg, p.km, p.m]) });
-        setLook(null); setNote("");
-      } catch {
-        setNote("높이 자료를 받지 못했습니다. 연결을 확인하고 다시 눌러 주세요.");
-      } finally { clearTimeout(slow); }
+      compute("지금 내 위치", coords.latitude, coords.longitude);
     }, () => setNote("위치를 받지 못했습니다. 위치 권한을 확인해 주세요."), { timeout: 15_000 });
   }
 
   // 화면 기본값과 다른 쪽을 보고 있으면 주소에 남겨, 받은 사람도 같은 화면을 본다
-  const url = () => `${location.origin}${location.pathname.replace(/(p\/[^/]+\/)?$/, spot.id ? `p/${spot.id}/` : "")}${rise === !!first.rise ? "" : rise ? "#rise" : "#set"}`;
+  const url = () => {
+    const root = `${location.origin}${location.pathname.replace(/(p\/[^/]+\/)?$/, "")}`;
+    // 검색해 고른 곳만 주소에 담는다. 지금 내 위치는 담지 않는다.
+    if (spot.picked) return `${root}#${rise ? "rise" : "set"}&${toHash(spot.picked)}`;
+    return `${root}${spot.id ? `p/${spot.id}/` : ""}${rise === !!first.rise ? "" : rise ? "#rise" : "#set"}`;
+  };
 
   function save() {
     const a = document.createElement("a");
@@ -157,7 +224,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
   }
 
   async function send() {
-    const text = `${spot.id ? spot.name : "내가 있는 곳"}, ${label} ${hm(e.gone)}에 해가 ${words[e.kind]} ${rise ? "떠요" : "져요"}. ${url()}`;
+    const text = `${spot.id || spot.picked ? spot.name : "내가 있는 곳"}, ${label} ${hm(e.gone)}에 해가 ${words[e.kind]} ${rise ? "떠요" : "져요"}. ${url()}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setNote("보낼 글을 복사했습니다."); }
@@ -174,6 +241,15 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
         <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
         <button aria-pressed={rise} onClick={() => turn(true)}>해돋이{(now.slice(5, 7) === "12" || now.slice(5) === "01-01") && " · 새해 첫 해"}</button>
       </div>
+      <form className="find" onSubmit={search}>
+        <input type="search" value={query} maxLength={40} onChange={(ev) => setQuery(ev.target.value)} placeholder="산봉우리, 바닷가 이름 (예: 천왕봉)" aria-label="해를 볼 곳 이름" />
+        <button className="secondary">찾기</button>
+      </form>
+      <p className="meta status" role="status">{note}</p>
+      {results.length > 0 && <ul className="found">
+        {results.map((f) => <li key={`${f.lat},${f.lon}`}><button onClick={() => show(f)}><b>{f.name}</b> <span>{f.where}{f.ele ? ` · ${Math.round(f.ele)}m` : ""}</span></button></li>)}
+      </ul>}
+      {saved.length > 0 && <p className="crumb saved">내 장소 {saved.map((f) => <span key={`${f.lat},${f.lon}`}><button className="text" onClick={() => show(f)}>{f.name}</button><button className="drop" aria-label={`${f.name} 지우기`} onClick={() => keep(saved.filter((x) => x !== f))}>×</button></span>)}</p>}
       {rise && spots}
       <p className="name">{spot.name}, {label} {hm(e.gone)}</p>
       <p className="big" aria-live="polite">해가 <b>{words[e.kind]}</b> {rise ? "떠요" : "져요"}</p>
@@ -215,8 +291,7 @@ export default function Viewer({ spot: first, date, titles, spots }: { spot: Spo
         <button className="secondary" onClick={send}>같이 갈 사람에게 보내기</button>
       </div>
       <button className="text" onClick={here}>지금 내 위치에서 보기</button>
-      {spot !== first && <button className="text" onClick={() => { setSpot(first); setLook(null); setNote(""); }}>{first.name}(으)로 돌아가기</button>}
-      <p className="meta" role="status">{note}</p>
+      {spot !== first && <button className="text" onClick={home}>{first.name}(으)로 돌아가기</button>}
     </section>
   );
 }
