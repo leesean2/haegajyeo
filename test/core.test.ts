@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { heading, hm, sunset, vanish } from "../lib/sun.ts";
 import { horizon, kind } from "../lib/terrain.ts";
-import { seaText } from "../lib/view.ts";
+import { dayOf, inKorea, seaText } from "../lib/view.ts";
 import { about, quote, SEASON, SUNSET } from "../lib/claims.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
@@ -55,4 +55,12 @@ test("다른 곳을 두고 한 노을 말은 붙이지 않는다", () => {
   assert.deepEqual(who("태안은 꽃지의 노을 과 만리포의 바다 풍경이 좋아요."), ["꽃지"]);
   assert.deepEqual(who("부안 격포해수욕장 : 국립공원 안에 있고, 낙조를 즐길 수 있습니다."), ["격포해수욕장"]);
   assert.deepEqual(who("태안 꽃지·만리포 : 서해 일몰이 좋은 곳"), ["만리포", "꽃지"]);
+});
+
+test("지난 날짜는 고르지 않고, 국내 위치만 받는다", () => {
+  assert.equal(dayOf("2026-12-29", 0), "2026-12-29");
+  assert.equal(dayOf("2026-12-29", 12), "2027-12-15");
+  assert.equal(dayOf("2026-12-01", 12), "2026-12-15");
+  assert.equal(dayOf("2026-12-29", 6), "2027-06-15");
+  assert.ok(inKorea(37.5665, 126.978) && inKorea(33.25, 126.56) && !inKorea(35.68, 139.76));
 });

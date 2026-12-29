@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { heading, hm, position, today } from "../lib/sun.ts";
 import { AZ, horizon, sampler, tileUrl, type Point } from "../lib/terrain.ts";
-import { evening, ics, months, points, seaText, WHERE } from "../lib/view.ts";
+import { dayOf, evening, ics, inKorea, months, points, seaText, WHERE } from "../lib/view.ts";
 
 const SPAN = 60, H = 300, BASE = 220, PX = 13; // 화면에 담는 방위, 높이, 수평선 위치, 1도의 픽셀
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
@@ -29,12 +29,17 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
   const off = useRef<() => void>(() => {});
+  const [, setWidth] = useState(0);
 
-  useEffect(() => { setNow(today()); return () => off.current(); }, []);
+  useEffect(() => {
+    setNow(today());
+    const size = () => setWidth(innerWidth);
+    addEventListener("resize", size);
+    return () => { removeEventListener("resize", size); off.current(); };
+  }, []);
 
   const year = +now.slice(0, 4);
-  // 지난 달을 고르면 내년 그 달이다.
-  const day = month ? `${month < +now.slice(5, 7) ? year + 1 : year}-${String(month).padStart(2, "0")}-15` : now;
+  const day = dayOf(now, month);
   const profile: Point[] = points(spot.rows);
   const e = evening(day, spot.lat, spot.lon, profile);
   const center = look ?? e.az;
@@ -80,9 +85,9 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     };
     const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     window.addEventListener(name, on as EventListener);
-    off.current = () => window.removeEventListener(name, on as EventListener);
+    const timer = setTimeout(() => { if (!got) { stop(); setNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
+    off.current = () => { clearTimeout(timer); window.removeEventListener(name, on as EventListener); };
     setLive(true);
-    setTimeout(() => { if (!got) { stop(); setNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
   }
 
   function here() {
@@ -90,6 +95,7 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
     stop();
     setNote("위치를 확인하는 중입니다.");
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (!inKorea(coords.latitude, coords.longitude)) return setNote("지금은 국내 위치만 계산합니다.");
       setNote("주변 높이를 받는 중입니다.");
       const slow = setTimeout(() => setNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
       try {
@@ -114,7 +120,7 @@ export default function Viewer({ spot: first, date }: { spot: Spot; date: string
   }
 
   async function send() {
-    const text = `${spot.name}, ${label} ${hm(e.gone)}에 해가 ${WHERE[e.kind]} 져요. ${url()}`;
+    const text = `${spot.id ? spot.name : "내가 있는 곳"}, ${label} ${hm(e.gone)}에 해가 ${WHERE[e.kind]} 져요. ${url()}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setNote("보낼 글을 복사했습니다."); }

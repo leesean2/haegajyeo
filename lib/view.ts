@@ -15,6 +15,16 @@ export function evening(day: string, lat: number, lon: number, profile: Point[])
 
 export const WHERE = { "바다": "바다로", "낮은 땅": "낮은 땅 너머로", "산·섬": "산·섬 뒤로" } as const;
 
+/** 고른 달의 15일. 이미 지났으면 내년이다. month 0은 오늘. */
+export function dayOf(now: string, month: number) {
+  if (!month) return now;
+  const day = `${now.slice(0, 4)}-${String(month).padStart(2, "0")}-15`;
+  return day < now ? `${+now.slice(0, 4) + 1}${day.slice(4)}` : day;
+}
+
+// 시각을 KST로 보여 주고 해 지는 방위도 국내 기준이라 국내만 받는다.
+export const inKorea = (lat: number, lon: number) => lat >= 33 && lat <= 38.7 && lon >= 124.5 && lon <= 131.9;
+
 /** 올해 달마다 15일의 판정 */
 export const months = (year: number, lat: number, lon: number, profile: Point[]) =>
   Array.from({ length: 12 }, (_, i) => evening(`${year}-${String(i + 1).padStart(2, "0")}-15`, lat, lon, profile).kind);
