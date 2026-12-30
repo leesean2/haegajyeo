@@ -30,6 +30,7 @@ export default async function Page({ params }: Props) {
       <Today date={answers.at} places={places.map(item)} lead={`“${q.text}”에 AI가 노을 명소로 말한 ${places.length}곳 중`} source={<Source question={q} />}>
         <p className="finding">AI가 노을 명소로 {tally(q.claims.map((c) => c.sea))}</p>
         <p className="meta links">GenRank.com에서 보기<br /><a href={questionUrl(q.slug)}>질문 “{q.text}”</a><a href={categoryUrl(q.category)}>{answers.categories[q.category]}</a></p>
+        <p className="meta links"><Link prefetch={false} href={`/c/${q.category}`}>{answers.categories[q.category]} 분류 전체 보기</Link></p>
       </Today>
       <section>
         <h2>이 질문에 AI가 한 노을 이야기</h2>

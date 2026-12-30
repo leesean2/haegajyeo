@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { today } from "../lib/sun.ts";
 import { addDays, dateText, daysBetween, seaRuns, since } from "../lib/view.ts";
 
-type Item = { id: string; name: string; days: number[] };
+type Item = { id: string; name: string; days: number[]; url: string };
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 
 /** 첫 화면과 질문 화면. AI가 말한 곳을 오늘 갈 곳, 기다릴 곳, 기다려도 안 되는 곳으로 나눈다. days는 date부터 365일이다. */
@@ -17,7 +17,7 @@ export default function Today({ date, places, lead, source, children }: { date: 
   const list = places.map((p) => { const days = since(p.days, gap + late); return { ...p, min: days[0], next: seaRuns(days)[0]?.start }; });
   const sea = list.filter((p) => p.next === 0), never = list.filter((p) => p.next === undefined);
   const wait = list.filter((p) => p.next).sort((a, b) => a.next! - b.next!);
-  const row = (p: Item, text: string) => <li key={p.id}><Link prefetch={false} href={`/p/${p.id}`}><b>{p.name.replace(/(해수욕장|해변)$/, "")}</b><span>{text}</span></Link></li>;
+  const row = (p: Item, text: string) => <li key={p.id}><Link prefetch={false} href={`/p/${p.id}`}><b>{p.name.replace(/(해수욕장|해변)$/, "")}</b><span>{text}</span></Link><a className="gr" href={p.url} aria-label={`GenRank.com의 ${p.name}`}>GenRank</a></li>;
   return (
     <section className="today">
       <div className="sea">

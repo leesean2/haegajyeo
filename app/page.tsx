@@ -4,7 +4,7 @@ import Finding from "../components/Finding.tsx";
 import Source from "../components/Source.tsx";
 import Today from "../components/Today.tsx";
 import Viewer from "../components/Viewer.tsx";
-import { all, answers, asked, claims, item, placeUrl, profile, questionUrl, ranked } from "../lib/data.ts";
+import { all, answers, asked, categoryUrl, claims, item, placeUrl, profile, questionUrl, ranked, topics } from "../lib/data.ts";
 import { hm } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
 import { at, morning, newYearDay, RISE, seaLabel, tally } from "../lib/view.ts";
@@ -65,7 +65,13 @@ export default function Home() {
       <section>
         <h2>AI에게 이렇게 물었습니다</h2>
         <ul className="rows">
-          {asked.map((q) => <li key={q.slug}><div><Link prefetch={false} href={`/q/${q.slug}`}>{q.text}</Link><span>노을 명소로 {tally(q.claims.map((c) => c.sea))}</span></div></li>)}
+          {asked.map((q) => <li key={q.slug}><div><Link prefetch={false} href={`/q/${q.slug}`}>{q.text}</Link><span>노을 명소로 {tally(q.claims.map((c) => c.sea))}</span><p className="links"><a href={questionUrl(q.slug)}>GenRank.com 질문 보기</a><a href={categoryUrl(q.category)}>{answers.categories[q.category]}</a></p></div></li>)}
+        </ul>
+      </section>
+      <section>
+        <h2>분류별 노을 명소</h2>
+        <ul className="rows">
+          {topics.map((t) => <li key={t.key}><div><Link prefetch={false} href={`/c/${t.key}`}>{t.name}</Link><span>노을 명소로 {tally(t.claims.map((c) => c.sea))}</span><p className="links"><a href={categoryUrl(t.key)}>GenRank.com에서 {t.name} 보기</a></p></div></li>)}
         </ul>
       </section>
     </>

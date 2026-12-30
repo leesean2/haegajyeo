@@ -21,6 +21,9 @@ section { margin-top: 40px; }
 .today .sea > p { margin: 0; font-size: 15px; font-weight: 700; }
 .today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
 .today li a { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; font-size: 22px; text-decoration: none; }
+.today li { display: flex; align-items: baseline; gap: 14px; }
+.today li a:first-child { flex: 1; }
+.today li a.gr { flex: none; padding: 9px 0; font-size: 13px; font-weight: 500; text-decoration: underline; opacity: .85; }
 .today li b { font-weight: 800; }
 .today li span { font-size: 17px; font-variant-numeric: tabular-nums; }
 .today li span::after { content: "›"; margin-left: 10px; opacity: .6; }
@@ -101,6 +104,8 @@ ul { list-style: none; padding: 0; margin: 0; }
 .rows svg { flex: none; border-radius: 8px; margin-top: 6px; }
 .rows a { display: block; padding: 10px 0 2px; font-weight: 700; }
 .rows span { font-size: 14px; color: var(--sub); }
+.rows .links { margin: 0; font-size: 14px; }
+.rows .links a { display: inline-block; padding: 8px 0; font-weight: 500; }
 .talk li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .talk p { margin: 0; font-size: 14px; }
 .talk a { display: inline-block; padding: 10px 0; font-size: 14px; }

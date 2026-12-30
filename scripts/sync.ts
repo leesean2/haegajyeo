@@ -1,3 +1,4 @@
+// 새 주 측정이 나오면 다시 받는다: .github/workflows/sync.yml이 매주 화요일 10시(KST)에 실행한다.
 // GenRank.com API v2에서 여행지 답을 받아, 노을을 말한 문장과 그 장소를 data/answers.json에 저장한다.
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { calls, get, NotFound } from "../lib/genrank.ts";
