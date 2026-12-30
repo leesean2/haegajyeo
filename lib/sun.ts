@@ -15,28 +15,34 @@ export function position(t: Date, lat: number, lon: number) {
   return { alt: alt / rad, az: (az / rad + 540) % 360 };
 }
 
-/** 그날(KST) 정오 뒤로 처음 가려지는 때. skyline(방위)는 그 방위의 지평선 높이(도)다. */
-export function vanish(day: string, lat: number, lon: number, skyline: (az: number) => number) {
+// 해의 높이는 10분에 2.5도까지 바뀐다. 가장 높은(낮은) 지형과 그보다 멀면 10분씩 건너뛴다. 365일을 셀 때 스무 배쯤 빠르다.
+const TEN = 600_000, FAR = 2.6;
+
+/** 그날(KST) 정오 뒤로 처음 가려지는 때. skyline(방위)는 그 방위의 지평선 높이(도), top은 그중 가장 높은 값이다. */
+export function vanish(day: string, lat: number, lon: number, skyline: (az: number) => number, top = 90) {
   let t = Date.parse(`${day}T12:00:00+09:00`);
+  while (position(new Date(t), lat, lon).alt + 0.833 - FAR > top) t += TEN;
   const hidden = (ms: number) => { const p = position(new Date(ms), lat, lon); return p.alt + 0.833 <= skyline(p.az); };
   while (!hidden(t + 60_000) && t < Date.parse(`${day}T23:00:00+09:00`)) t += 60_000;
   return new Date(t + 60_000);
 }
 
-/** 그날(KST) 새벽 3시 뒤로 해가 처음 지평선 위에 보이는 때 */
-export function appear(day: string, lat: number, lon: number, skyline: (az: number) => number) {
+/** 그날(KST) 새벽 3시 뒤로 해가 처음 지평선 위에 보이는 때. low는 가장 낮은 지형이다. */
+export function appear(day: string, lat: number, lon: number, skyline: (az: number) => number, low = -90) {
   let t = Date.parse(`${day}T03:00:00+09:00`);
+  while (position(new Date(t), lat, lon).alt + 0.833 + FAR < low) t += TEN;
   const seen = (ms: number) => { const p = position(new Date(ms), lat, lon); return p.alt + 0.833 > skyline(p.az); };
   while (!seen(t) && t < Date.parse(`${day}T12:00:00+09:00`)) t += 60_000;
   return new Date(t);
 }
 
 export function sunset(day: string, lat: number, lon: number) {
-  const time = vanish(day, lat, lon, () => 0);
+  const time = vanish(day, lat, lon, () => 0, 0);
   return { time, az: position(time, lat, lon).az };
 }
 
-export const hm = (t: Date) => t.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
+// toLocaleTimeString은 느려서, 밀 때마다 부르면 휴대폰에서 끊긴다
+export const hm = (t: Date) => new Date(t.getTime() + 9 * 36e5).toISOString().slice(11, 16);
 export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 // 휴대폰 나침반은 자석 북쪽 기준이다. 국내 편각은 서쪽 약 8~9도.

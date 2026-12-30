@@ -1,7 +1,7 @@
 import answersJson from "../data/answers.json";
 import horizonJson from "../data/horizon.json";
 import placesJson from "../data/places.json";
-import { points } from "./view.ts";
+import { points, year } from "./view.ts";
 import type { Answers, Place } from "./types.ts";
 
 export const SITE = "https://leesean2.github.io/haegajyeo";
@@ -15,4 +15,8 @@ export const claimsOf = (id: string) => answers.claims.filter((c) => c.place ===
 /** AI가 노을을 가장 많이 말한 순서 */
 export const ranked = () => [...places].sort((a, b) => claimsOf(b.id).length - claimsOf(a.id).length);
 export const questionUrl = (slug: string) => `https://www.genrank.com/ko-kr/q/${slug}`;
+export const placeUrl = (page: string) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(page)}`;
+export const categoryUrl = (key: string) => `https://www.genrank.com/ko-kr/c/${key}`;
+/** 자료를 받은 날부터 365일 */
+export const daysOf = (p: Place) => year(answers.at, p.lat, p.lon, profile(p.id), p.rise);
 export const shareImage = (name: string) => ({ images: [{ url: `${SITE}/og/${name}.png`, width: 1200, height: 630 }] });

@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
-import { at, dayOf, inKorea, morning, newYearDay, points, upcoming, seaText } from "../lib/view.ts";
-import { about, quote, SUNSET } from "../lib/claims.ts";
+import { readFileSync } from "node:fs";
+import { addDays, at, dayFrom, evening, finding, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year } from "../lib/view.ts";
+import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
 test("서울 동지 무렵 해는 17시 20분 안팎에 남서쪽으로 진다", () => {
@@ -36,16 +37,76 @@ test("수평선: 서쪽의 높은 땅은 산으로, 물만 있으면 바다로",
   assert.ok(hill[0].deg > 3 && hill[0].km < 6, JSON.stringify(hill[0]));
 });
 
-test("바다로 지는 달을 말로", () => {
-  const k = Array(12).fill("바다"); k[10] = "산·섬";
-  assert.equal(seaText(k), "달마다 15일을 보면, 11월만 빼고 바다로 집니다.");
-  assert.equal(seaText(Array(12).fill("산·섬")), "달마다 15일을 보면, 바다로 지는 달이 없습니다.");
+const json = (name: string) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+
+test("365일을 건너뛰며 세도 하루씩 정확히 센 것과 같다", () => {
+  const horizon = json("horizon"), spots: { id: string; lat: number; lon: number }[] = json("places");
+  // 산이 높은 곳, 섬이 많은 곳, 산꼭대기처럼 지평선이 눈높이보다 낮은 곳
+  for (const id of ["songdo", "seonyu", "seongsan"]) for (const rise of [false, true]) {
+    const p = spots.find((x) => x.id === id)!, profile = points(horizon[id]);
+    const days = year("2027-01-01", p.lat, p.lon, profile, rise);
+    for (let i = 0; i < 365; i += 13) {
+      const day = addDays("2027-01-01", i), e = (rise ? morning : evening)(day, p.lat, p.lon, profile);
+      const slow = rise ? appear(day, p.lat, p.lon, (az) => at(profile, az).deg) : vanish(day, p.lat, p.lon, (az) => Math.max(at(profile, az).deg, 0));
+      assert.equal(e.gone.getTime(), slow.getTime(), `${id} ${rise} ${i}`);
+      assert.equal(e.set.getTime(), (rise ? appear(day, p.lat, p.lon, () => 0) : vanish(day, p.lat, p.lon, () => 0)).getTime());
+      const min = (slow.getTime() - Date.parse(`${day}T00:00:00+09:00`)) / 60_000;
+      assert.equal(days[i], e.kind === "바다" ? min : -min, `${id} ${rise} ${i}`);
+    }
+  }
+});
+
+test("다대포는 일 년 내내 땅 뒤로 진다", () => {
+  const p = json("places").find((x: { id: string }) => x.id === "dadaepo");
+  assert.equal(seaText(year("2026-12-30", p.lat, p.lon, points(json("horizon").dadaepo))), "앞으로 1년 동안 해가 바다로 지는 날이 없습니다.");
+});
+
+test("언제 바다로 지는지 한 문장으로", () => {
+  const land = (n: number) => Array(n).fill(-1050), sea = (n: number) => Array(n).fill(1050);
+  const say = (days: number[], rise = false) => headline(days, "2026-12-30", rise).join(" ");
+  assert.equal(say([...land(51), ...sea(246), ...land(68)]), "2월 19일부터 해가 바다로 져요");
+  assert.equal(say([...land(51), ...sea(2), ...land(312)]), "2월 19일 해가 바다로 져요"); // 이틀뿐이면 "부터"라고 하지 않는다
+  assert.equal(say([...sea(3), ...land(362)]), "1월 1일까지 해가 바다로 져요");
+  assert.equal(say([...sea(1), ...land(364)]), "12월 30일 해가 바다로 져요");
+  assert.equal(say(land(365)), "일 년 내내 해가 땅 뒤로 져요");
+  assert.equal(say(sea(365), true), "일 년 내내 해가 바다에서 떠요");
+  assert.deepEqual(seaRuns([...land(3), ...sea(2), ...land(1), ...sea(1)]), [{ start: 3, end: 4 }, { start: 6, end: 6 }]);
+  assert.deepEqual(seaRuns(land(2)), []);
+  assert.equal(seaText([...sea(246), ...land(119)]), "앞으로 1년 중 246일은 해가 바다로 집니다.");
+  assert.deepEqual([finding(0, 10), finding(2, 10)], ["일 년 내내 바다로 지는 곳은 한 곳도 없습니다.", "일 년 내내 바다로 지는 곳은 2곳뿐입니다."]);
+});
+
+test("며칠 전에 만든 365일도 오늘부터 보여 준다", () => {
+  const days = Array.from({ length: 365 }, (_, i) => i + 1);
+  assert.deepEqual([since(days, 7)[0], since(days, 7)[364], since(days, 0)[0], since(days, 372)[0]], [8, 7, 1, 8]);
+});
+
+test("주소에 담긴 날짜는 다음에 올 그날이고, 없는 날짜는 버린다", () => {
+  assert.equal(dayFrom("0219", "2026-12-30"), "2027-02-19");
+  assert.equal(dayFrom("1230", "2026-12-30"), "2026-12-30");
+  assert.equal(dayFrom("0229", "2026-12-30"), null);
+  assert.equal(dayFrom("0229", "2027-12-30"), "2028-02-29");
+  assert.equal(dayFrom("0229", "2027-03-01"), null); // 띠의 끝(365일)보다 뒤
+  for (const bad of ["0230", "1301", "219", "", "abcd", null]) assert.equal(dayFrom(bad, "2026-12-30"), null);
+});
+
+test("목록에 나오는 장소, 질문, 카테고리마다 GenRank.com 주소가 있다", () => {
+  const { claims, questions, categories } = json("answers"), spots: { id: string; page?: string }[] = json("places");
+  for (const c of claims) {
+    assert.ok(spots.find((p) => p.id === c.place)?.page, c.place);
+    assert.ok(questions[c.q].text && categories[questions[c.q].category], c.q);
+  }
 });
 
 test("AI 문장에서 노을을 찾고 링크를 지운다", () => {
   assert.ok(SUNSET.test("해 질 무렵 풍경") && SUNSET.test("서해 낙조") && !SUNSET.test("일출 명소"));
   assert.ok(!SUNSET.test("마음이 편안해지는 곳") && !SUNSET.test("혼잡해질 수 있어요") && SUNSET.test("해질녘") && SUNSET.test("섬 너머로 해지는 모습"));
   assert.equal(quote("- **꽃지** 낙조 ([a.com](https://a.com/x))[3]"), "꽃지 낙조");
+});
+
+test("철마다 해 지는 방향이 다르다고 알려 주는 문장만 센다", () => {
+  assert.ok(seasonal("겨울에는 해가 남서쪽 섬 뒤로 지는 위치가 바뀝니다") && seasonal("노을은 계절에 따라 방향이 달라요"));
+  assert.ok(!seasonal("겨울에는 산책이나 일몰 감상 위주로 가기 좋아요") && !seasonal("계절에 따라 혼잡도가 달라 해질녘이 좋아요") && !seasonal("수평선 너머 낙조"));
 });
 
 test("다른 곳을 두고 한 노을 말은 붙이지 않는다", () => {
@@ -58,11 +119,7 @@ test("다른 곳을 두고 한 노을 말은 붙이지 않는다", () => {
   assert.deepEqual(who("태안 꽃지·만리포 : 서해 일몰이 좋은 곳"), ["만리포", "꽃지"]);
 });
 
-test("지난 날짜는 고르지 않고, 국내 위치만 받는다", () => {
-  assert.equal(dayOf("2026-12-29", 0), "2026-12-29");
-  assert.equal(dayOf("2026-12-29", 12), "2027-12-15");
-  assert.equal(dayOf("2026-12-01", 12), "2026-12-15");
-  assert.equal(dayOf("2026-12-29", 6), "2027-06-15");
+test("국내 위치만 받는다", () => {
   assert.ok(inKorea(37.5665, 126.978) && inKorea(33.25, 126.56) && !inKorea(35.68, 139.76));
 });
 
@@ -108,9 +165,9 @@ test("새해 첫날과 다음 해돋이 날짜", () => {
   assert.equal(upcoming("2026-12-31", Date.parse("2026-12-31T20:00:00+09:00"), at), "2027-01-01");
 });
 
-test("해돋이 달 말", () => {
-  assert.equal(seaText(Array(12).fill("바다"), true), "일 년 내내 바다에서 뜹니다.");
-  assert.equal(seaText(Array(12).fill("산·섬"), true), "달마다 15일을 보면, 바다에서 뜨는 달이 없습니다.");
+test("달력 일정은 30분 전에 시작하며 알린다", () => {
+  const file = ics("만리포 해넘이", new Date("2027-02-19T09:13:00Z"), "https://a.b/");
+  assert.ok(file.includes("DTSTART:20270219T084300Z") && file.includes("TRIGGER:PT0S"));
 });
 
 test("검색 결과는 국내의 산을 높은 순으로 먼저 보여 준다", () => {

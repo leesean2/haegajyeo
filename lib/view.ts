@@ -5,9 +5,15 @@ import { kind, type Point } from "./terrain.ts";
 export const points = (rows: number[][]): Point[] => rows.map(([deg, km, m], i) => ({ az: i, deg, km, m }));
 export const at = (p: Point[], az: number) => p[((Math.round(az) % 360) + 360) % 360];
 
+const degs = (p: Point[]) => p.map((x) => x.deg);
+// 바다 수평선이 눈높이보다 조금 낮아도 해넘이는 0도에서 센다
+const hides = (day: string, lat: number, lon: number, p: Point[]) => vanish(day, lat, lon, (az) => Math.max(at(p, az).deg, 0), Math.max(0, ...degs(p)));
+// 산꼭대기에서는 지평선이 눈높이보다 낮아 먼저 뜨므로 음수를 그대로 둔다
+const shows = (day: string, lat: number, lon: number, p: Point[]) => appear(day, lat, lon, (az) => at(p, az).deg, Math.min(...degs(p)));
+
 export function evening(day: string, lat: number, lon: number, profile: Point[]) {
   const set = sunset(day, lat, lon);
-  const gone = vanish(day, lat, lon, (az) => Math.max(at(profile, az).deg, 0));
+  const gone = hides(day, lat, lon, profile);
   const az = position(gone, lat, lon).az;
   const p = at(profile, az);
   return { set: set.time, gone, az, point: p, kind: kind(p) };
@@ -15,9 +21,8 @@ export function evening(day: string, lat: number, lon: number, profile: Point[])
 
 /** 해돋이. set은 지형이 없을 때의 시각, gone은 실제로 보이기 시작하는 시각이다. */
 export function morning(day: string, lat: number, lon: number, profile: Point[]) {
-  const set = appear(day, lat, lon, () => 0);
-  // 산꼭대기에서는 지평선이 눈높이보다 낮아 먼저 뜨므로 음수를 그대로 둔다
-  const gone = appear(day, lat, lon, (az) => at(profile, az).deg);
+  const set = appear(day, lat, lon, () => 0, 0);
+  const gone = shows(day, lat, lon, profile);
   const az = position(gone, lat, lon).az;
   const p = at(profile, az);
   return { set, gone, az, point: p, kind: kind(p) };
@@ -32,29 +37,63 @@ export const upcoming = (today: string, now: number, gone: (day: string) => Date
 
 export const WHERE = { "바다": "바다로", "낮은 땅": "낮은 땅 너머로", "산·섬": "산·섬 뒤로" } as const;
 
-/** 고른 달의 15일. 이미 지났으면 내년이다. month 0은 오늘. */
-export function dayOf(now: string, month: number) {
-  if (!month) return now;
-  const day = `${now.slice(0, 4)}-${String(month).padStart(2, "0")}-15`;
-  return day < now ? `${+now.slice(0, 4) + 1}${day.slice(4)}` : day;
-}
-
 // 시각을 KST로 보여 주고 해 지는 방위도 국내 기준이라 국내만 받는다.
 export const inKorea = (lat: number, lon: number) => lat >= 33 && lat <= 38.7 && lon >= 124.5 && lon <= 131.9;
 
-/** 올해 달마다 15일의 판정 */
-export const months = (year: number, lat: number, lon: number, profile: Point[], rise = false) =>
-  Array.from({ length: 12 }, (_, i) => (rise ? morning : evening)(`${year}-${String(i + 1).padStart(2, "0")}-15`, lat, lon, profile).kind);
+/** n일 뒤 날짜 */
+export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 
-export function seaText(kinds: string[], rise = false) {
-  const [to, verb] = rise ? ["바다에서", "뜹니다"] : ["바다로", "집니다"];
-  const adj = rise ? "뜨는" : "지는";
-  const sea = kinds.flatMap((k, i) => (k === "바다" ? [i + 1] : []));
-  if (sea.length === 12) return `일 년 내내 ${to} ${verb}.`;
-  if (!sea.length) return `달마다 15일을 보면, ${to} ${adj} 달이 없습니다.`;
-  if (sea.length > 8) return `달마다 15일을 보면, ${kinds.flatMap((k, i) => (k === "바다" ? [] : [i + 1])).join(", ")}월만 빼고 ${to} ${verb}.`;
-  return `달마다 15일을 보면, ${to} ${adj} 달은 ${sea.join(", ")}월입니다.`;
+/** from부터 365일. 값은 그날 해가 지거나 뜨는 시각(KST 0시부터 센 분)이고, 땅에 가리는 날은 음수다. */
+export function year(from: string, lat: number, lon: number, profile: Point[], rise = false) {
+  return Array.from({ length: 365 }, (_, i) => {
+    const day = addDays(from, i);
+    const t = (rise ? shows : hides)(day, lat, lon, profile);
+    const min = (t.getTime() - Date.parse(`${day}T00:00:00+09:00`)) / 60_000;
+    return at(profile, position(t, lat, lon).az).km ? -min : min;
+  });
 }
+
+/** 며칠 전에 만든 365일을 오늘부터로 돌린다. 끝에 모자란 며칠은 한 해 전 같은 날로 채운다. */
+export const since = (days: number[], n: number) => { const k = ((n % 365) + 365) % 365; return [...days.slice(k), ...days.slice(0, k)]; };
+
+/** 바다로 지거나 바다에서 뜨는 날이 이어지는 구간들 */
+export function seaRuns(days: number[]) {
+  const runs: { start: number; end: number }[] = [];
+  days.forEach((d, i) => { if (d < 0) return; if (days[i - 1] > 0) runs.at(-1)!.end = i; else runs.push({ start: i, end: i }); });
+  return runs;
+}
+
+/** 주소에 담긴 "0219"를 오늘부터 1년 안의 날짜로. 없는 날짜면 null. */
+export function dayFrom(mmdd: string | null, now: string) {
+  if (!/^\d{4}$/.test(mmdd ?? "")) return null;
+  for (const y of [+now.slice(0, 4), +now.slice(0, 4) + 1]) {
+    const day = `${y}-${mmdd!.slice(0, 2)}-${mmdd!.slice(2)}`, t = new Date(`${day}T00:00:00Z`);
+    if (!isNaN(+t) && t.toISOString().slice(0, 10) === day && day >= now && daysBetween(now, day) < 365) return day;
+  }
+  return null;
+}
+
+export const dateText = (day: string) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
+
+/** 장소 화면의 큰 문장. 강조할 앞부분과 나머지를 나눠 준다. */
+export function headline(days: number[], first: string, rise = false): [string, string] {
+  const sea = rise ? "해가 바다에서 떠요" : "해가 바다로 져요", run = seaRuns(days)[0];
+  if (!run) return ["일 년 내내", rise ? "해가 땅 위로 떠요" : "해가 땅 뒤로 져요"];
+  const { start, end } = run;
+  if (end - start === days.length - 1) return ["일 년 내내", sea];
+  if (!start) return [end ? `${dateText(addDays(first, end))}까지` : dateText(first), sea];
+  return [`${dateText(addDays(first, start))}${end - start >= 6 ? "부터" : ""}`, sea];
+}
+
+export const seaText = (days: number[], rise = false) => {
+  const n = days.filter((d) => d > 0).length, sea = rise ? "바다에서 뜹니다" : "바다로 집니다";
+  return n === days.length ? `앞으로 1년 내내 해가 ${sea}.` : n ? `앞으로 1년 중 ${n}일은 해가 ${sea}.` : `앞으로 1년 동안 해가 ${rise ? "바다에서 뜨는" : "바다로 지는"} 날이 없습니다.`;
+};
+
+/** AI가 노을을 말한 곳들에서 찾은 사실. full은 일 년 내내 바다로 지는 곳의 수다. */
+export const finding = (full: number, total: number) =>
+  full === total ? `${total}곳 모두 일 년 내내 해가 바다로 집니다.` : full ? `일 년 내내 바다로 지는 곳은 ${full}곳뿐입니다.` : "일 년 내내 바다로 지는 곳은 한 곳도 없습니다.";
 
 /** 하루 일정 하나짜리 .ics. 지거나 뜨기 30분 전에 시작한다. */
 export function ics(title: string, gone: Date, url: string) {

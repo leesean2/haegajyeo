@@ -1,5 +1,8 @@
 export const SUNSET = /일몰|낙조|노을|석양|해넘이|(?<![가-힣])해 ?질|(?<![가-힣])해가? ?지는/;
 
+/** 노을 문장이 철마다 해 지는 방향이 달라진다고 알려 주는지 */
+export const seasonal = (line: string) => /계절|철|겨울|여름|봄|가을|동지|하지|\d ?월/.test(line) && /방향|각도|방위|수평선|지는 (?:곳|자리|위치|쪽)/.test(line);
+
 /** 화면에 옮길 한 줄. 마크다운 기호, 링크, 출처 번호를 지운다. */
 export function quote(line: string) {
   const s = line.replace(/\(?\[[^\]]*\]\([^)\s]*\)?\)?|\[\d+\]/g, "").replace(/[*#|]+/g, " ").replace(/\\/g, "").replace(/\s+/g, " ").trim().replace(/^(?:[-•]|\d+[.)])\s*/, "");
