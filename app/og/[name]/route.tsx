@@ -28,7 +28,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
         <div style={{ display: "flex", alignItems: "flex-end", height: 150 }}>
           {line.map((r) => <div key={r.az} style={{ width: 1200 / line.length, height: r.km ? Math.min(150, 6 + r.deg * 13) : 0, background: "#14181c" }} />)}
         </div>
-        <div style={{ height: 90, background: "#1c4a5e" }} />
+        <div style={{ height: 90, background: "#5e2430" }} />
       </div>
     </div>,
     { width: 1200, height: 630, fonts: [{ name: "P", data: font, weight: 700 }] },

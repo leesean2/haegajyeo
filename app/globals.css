@@ -16,7 +16,7 @@ section { margin-top: 40px; }
 .today { margin: 0 -24px; }
 .today > div { padding: 34px 24px 30px; }
 .today .sea { padding-top: 64px; background: linear-gradient(#ee8a52, #ffb95f); color: #2a1420; }
-.today .wait { background: #1c4a5e; }
+.today .wait { background: #5e2430; }
 .today .end { padding-top: 14px; }
 .today .sea > p { margin: 0; font-size: 15px; font-weight: 700; }
 .today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
