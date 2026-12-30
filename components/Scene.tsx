@@ -4,14 +4,12 @@ import { toHash, type Found } from "../lib/find.ts";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
 import { COMPASS_DENIED, COMPASS_SILENT, COPIED } from "../lib/notices.ts";
-import { addDays, at, dateText, dayFrom, daysBetween, evening, frame, headline, ics, morning, newYearDay, points, RISE, seaRuns, seaText, since, upcoming, WHERE, year } from "../lib/view.ts";
+import { addDays, at, dateText, dayFrom, daysBetween, DUSK, evening, frame, headline, ics, morning, newYear, newYearDay, points, RISE, seaRuns, seaText, since, upcoming, WHERE, year } from "../lib/view.ts";
 
 // 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
 const spanOf = (width: number) => (width >= 900 ? 110 : 50);
 const TALL = 3, HORIZON = 0.68; // 세로를 키우는 최대 배수, 수평선 위치
-// 하늘(위에서 아래), 바다, 땅(가까운 것부터)
-const DUSK = { sky: ["#231f47", "#6b3a6e", "#d65f4f", "#ffb45e"], sea: "#a0495a", sun: "#ffcf5c", land: ["#171320", "#512c47", "#8a4258"] };
-const DAWN = { sky: ["#141a3a", "#3f3d74", "#b4668a", "#f7b28a"], sea: "#7a5a80", sun: "#ffd9a0", land: ["#171320", "#3d2f55", "#6d4a72"] };
+const DAWN = { sky: ["#2b1d1c", "#7a4238", "#d9876a", "#ffd9a0"], sea: ["#8a5a50", "#14181c"], land: ["#1a1214", "#4a2e2c", "#85584e"], sun: "#ffd9a0" };
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
 // 크기가 같을 때 버퍼를 새로 만들면 프레임이 밀린다
 const fit = (c: HTMLCanvasElement) => {
@@ -61,8 +59,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   // 해가 이미 지거나 뜬 뒤에 열면 내일 것을 보여 준다
   const soon = useMemo(() => upcoming(now, clock, (d) => sky(d, spot.lat, spot.lon, points(spot.rows)).gone), [now, clock, spot, sky]);
   // 연말에는 새해 첫 해를 먼저 보여 준다
-  const newYear = now.slice(5, 7) === "12" || now.slice(5) === "01-01";
-  const want = pick ?? (rise && newYear ? newYearDay(now) : soon);
+  const want = pick ?? (rise && newYear(now) ? newYearDay(now) : soon);
   const day = want > soon ? want : soon;
   const words = rise ? RISE : WHERE;
   const event = rise ? "해돋이" : "해넘이";
@@ -123,7 +120,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     x.stroke(); x.setLineDash([]);
     x.fillStyle = tone.sun; x.beginPath(); x.arc(sx, sy, 24, 0, Math.PI * 2); x.fill();
     if (falling) { x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(ex, ey, 16, 0, Math.PI * 2); x.stroke(); x.lineWidth = 1; }
-    x.fillStyle = fade(base, h, [[0, tone.sea], [1, "#14181c"]]); x.fillRect(0, base, w, h - base);
+    x.fillStyle = fade(base, h, [[0, tone.sea[0]], [1, tone.sea[1]]]); x.fillRect(0, base, w, h - base);
     if (up ? !at(profile, sun.az).km : e.kind === "바다") {
       // 바다에 비친 해
       x.fillStyle = "#ffc46b";
@@ -230,7 +227,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     <div className={`scene${rise ? " dawn" : ""}`}>
       <div className="turn" role="group" aria-label="해넘이와 해돋이">
         <button aria-pressed={!rise} onClick={() => turn(false)}>해넘이</button>
-        <button aria-pressed={rise} onClick={() => turn(true)}>{newYear ? "새해 해돋이" : "해돋이"}</button>
+        <button aria-pressed={rise} onClick={() => turn(true)}>{newYear(now) ? "새해 해돋이" : "해돋이"}</button>
       </div>
       <div className="year">
         <Title><small>{spot.name}</small> <b>{lead}</b> <br />{rest}</Title>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { readFileSync } from "node:fs";
-import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally, fromWest, nextSea, plan, split, west } from "../lib/view.ts";
+import { addDays, at, clock, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, nextRise, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally, fromWest, nextSea, plan, split, west } from "../lib/view.ts";
 import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
@@ -160,9 +160,22 @@ test("새해 첫날과 다음 해돋이 날짜", () => {
   assert.equal(newYearDay("2026-12-29"), "2027-01-01");
   assert.equal(newYearDay("2027-01-01"), "2027-01-01");
   assert.equal(newYearDay("2027-01-02"), "2028-01-01");
+  // 해돋이 07:40(460분). 12월에는 새해 첫 해까지 남은 날, 새해 첫 해가 뜬 뒤에는 다음 해돋이
+  assert.equal(nextRise({ day: "2026-12-05", min: 900 }, 460), 27);
+  assert.equal(nextRise({ day: "2026-12-31", min: 0 }, 460), 1);
+  assert.equal(nextRise({ day: "2027-01-01", min: 400 }, 460), 0);
+  assert.equal(nextRise({ day: "2027-01-01", min: 461 }, 460), 1);
+  assert.equal(nextRise({ day: "2027-01-11", min: 300 }, 460), 0);
+  assert.equal(nextRise({ day: "2027-01-11", min: 900 }, 460), 1);
+  assert.equal(clock(459), "07:39");
   const at = (day: string) => new Date(`${day}T17:30:00+09:00`);
   assert.equal(upcoming("2026-12-31", Date.parse("2026-12-31T17:00:00+09:00"), at), "2026-12-31");
   assert.equal(upcoming("2026-12-31", Date.parse("2026-12-31T20:00:00+09:00"), at), "2027-01-01");
+});
+
+test("해돋이 명소는 일 년 내내 바다에서 뜬다", () => {
+  const json = (name: string) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+  for (const p of json("places").filter((p: { rise?: boolean }) => p.rise)) assert.ok(year("2026-12-31", p.lat, p.lon, points(json("horizon")[p.id]), true).every((d) => d > 0), p.name);
 });
 
 test("달력 일정은 30분 전에 시작하며 알린다", () => {

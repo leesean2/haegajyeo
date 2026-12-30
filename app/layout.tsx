@@ -6,8 +6,8 @@ import { answers, shareImage, SITE } from "../lib/data.ts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "해가 저기서 뜨고 져요: AI가 말한 노을과 새해 첫 해", template: "%s | 해가 저기서 뜨고 져요" },
-  description: "AI가 노을 명소로 말한 곳 가운데 오늘 해가 정말 바다로 지는 곳은 어디인지, 아니면 언제 가야 하는지 알려 줍니다. 새해 첫 해가 뜨는 자리도 봅니다.",
+  title: { default: "해가 저기서 뜨고 져요: AI가 말한 노을 명소, 오늘 바다로 질까", template: "%s | 해가 저기서 뜨고 져요" },
+  description: "AI가 노을 명소로 말한 곳 가운데 오늘 해가 정말 바다로 지는 곳은 어디인지, 아니면 언제 가야 하는지 알려 줍니다. 해돋이 명소의 해 뜨는 때도 봅니다.",
   openGraph: shareImage("home"),
   twitter: { card: "summary_large_image" },
 };

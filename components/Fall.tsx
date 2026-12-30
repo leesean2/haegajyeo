@@ -3,15 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { share } from "./Actions.tsx";
 import { useNow } from "./Today.tsx";
 import { hm, position } from "../lib/sun.ts";
-import { addDays, at, clock, dateText, daysBetween, dayUrl, evening, fromWest, nextSea, plan, short, since, split } from "../lib/view.ts";
+import { addDays, at, clock, dateText, daysBetween, dayUrl, DUSK, evening, fromWest, nextSea, plan, short, since, split } from "../lib/view.ts";
 
 type Spot = { id: string; name: string; days: number[]; url: string; page: string; lat: number; lon: number; count: number; land: number[][] };
 
 const GOING = "haegajyeo.going"; // 가기로 한 곳과 날. 이 기기에만 저장한다
 const MIN = 60_000, R = 30, TOUCH = 120;
-// 하늘(위에서 아래), 바다, 땅(가까운 것부터). 해가 내려가는 만큼 낮에서 저녁으로 섞는다.
+// 낮의 색. 해가 내려가는 만큼 저녁(DUSK)으로 섞는다.
 const NOON = { sky: ["#f0a860", "#f5bb74", "#fad090", "#ffe3ad"], sea: ["#c08a62", "#5a3a34"], land: ["#4a2c2c", "#7a4c40", "#a8745a"], sun: "#fff6d8", ink: "#2a1420" };
-const DUSK = { sky: ["#3b1723", "#7d2c3a", "#d65f4f", "#ffb45e"], sea: ["#93414c", "#14181c"], land: ["#1a1018", "#4a2230", "#84404a"], sun: "#ffcf5c", ink: "#fff3dc" };
 const mix = (a: string, b: string, f: number) => `rgb(${[1, 3, 5].map((i) => { const [p, q] = [a, b].map((s) => parseInt(s.slice(i, i + 2), 16)); return Math.round(p + (q - p) * f); })})`;
 
 /** 첫 화면. 해를 끌어내리면 시각이 흐르고, 그곳의 지형에서 바다로 지는지 땅 뒤로 지는지 보인다. */
@@ -103,7 +102,11 @@ export default function Fall({ date, places, source }: { date: string; places: S
       }
       handle.current!.style.transform = `translate(${sx - TOUCH / 2}px, ${sy - TOUCH / 2}px)`;
       if (isDusk !== f > 0.5) setDusk((isDusk = f > 0.5));
-      if (isDone !== t >= gone) setDone((isDone = t >= gone));
+      if (isDone !== t >= gone) {
+        // 해 버튼이 사라지면 키보드와 화면 낭독기가 자리를 잃으므로 결과로 옮긴다
+        if (document.activeElement === handle.current) title.current!.focus({ preventScroll: true });
+        setDone((isDone = t >= gone));
+      }
     }
 
     const go = (to: number) => { t = Math.max(first, Math.min(end, to)); draw(); };
@@ -149,11 +152,11 @@ export default function Fall({ date, places, source }: { date: string; places: S
       <button ref={handle} className="sun" hidden={done} aria-label="해를 끌어내리기"
         onPointerDown={(ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); scene.current.grab(ev.clientY); }}
         onPointerMove={(ev) => { if (ev.currentTarget.hasPointerCapture(ev.pointerId)) scene.current.drag(ev.clientY); }}
-        onPointerUp={() => scene.current.fall()} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") scene.current.fall(); }} />
+        onPointerUp={() => scene.current.fall()} onClick={() => scene.current.fall()} />
       <div className="top">
         {to && <p className="going"><a href={dayUrl(to.page, going!.day)}><b>{short(to.name)}</b> 가는 날 <span>{left ? `${left}일 남음` : `오늘 ${clock(Math.abs(since(to.days, gap)[0]))}`}</span></a><button className="drop" aria-label={`${short(to.name)} 가는 날 지우기`} onClick={drop}>×</button></p>}
         <p><a href={spot.url}>AI가 노을 명소로 {spot.count}번 말한 곳</a></p>
-        <h1 ref={title} aria-live="polite">{!done ? <>{name}, {word} 해가<br />바다로 질까요?</> : late ? <>{name}, 내일은<br />{far ? "땅 뒤로" : "바다로"} 져요</> : <>{name}, 해가<br />{far ? "땅 뒤로" : "바다로"} 졌어요</>}</h1>
+        <h1 ref={title} tabIndex={-1} aria-live="polite">{!done ? <>{name}, {word} 해가<br />바다로 질까요?</> : late ? <>{name}, 내일은<br />{far ? "땅 뒤로" : "바다로"} 져요</> : <>{name}, 해가<br />{far ? "땅 뒤로" : "바다로"} 졌어요</>}</h1>
         {done && <p>{far ? <>{far}km 앞 땅에 가립니다.<br />{ahead === undefined ? "일 년 내내 그렇습니다." : `${when}부터는 바다로 집니다.`}</> : `${word} ${clock(Math.abs(since(spot.days, gap + late)[0]))}, 앞을 가리는 땅이 없습니다.`}</p>}
       </div>
       <div className="low" ref={low}>

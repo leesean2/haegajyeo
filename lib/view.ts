@@ -36,9 +36,16 @@ export function frame(sun: number, set: number, width: number, span: number) {
   return { gap, span: wide, center: (set - Math.min(gap / 2, wide * (0.5 - 70 / width)) + 360) % 360 };
 }
 
+// 저녁 하늘(위에서 아래), 바다, 땅(가까운 것부터). 첫 화면과 장소 화면이 같은 색을 쓴다.
+export const DUSK = { sky: ["#3b1723", "#7d2c3a", "#d65f4f", "#ffb45e"], sea: ["#93414c", "#14181c"], land: ["#1a1018", "#4a2230", "#84404a"], sun: "#ffcf5c", ink: "#fff3dc" };
+
 export const RISE = { "바다": "바다에서", "낮은 땅": "낮은 땅 너머에서", "산·섬": "산·섬 위로" } as const;
 
 export const newYearDay = (now: string) => (now.slice(5) === "01-01" ? now : `${+now.slice(0, 4) + 1}-01-01`);
+/** 12월과 1월 1일에는 새해 첫 해를 먼저 알린다 */
+export const newYear = (now: string) => now.slice(5, 7) === "12" || now.endsWith("01-01");
+/** 며칠 뒤 해돋이를 알릴지. up은 오늘 해가 뜨는 시각(KST 0시부터 센 분)이다. */
+export const nextRise = (now: { day: string; min: number }, up: number) => Math.max(up < now.min ? 1 : 0, newYear(now.day) ? daysBetween(now.day, newYearDay(now.day)) : 0);
 /** 오늘(KST) 해가 이미 지거나 떴으면 내일 날짜. now는 지금 시각(밀리초)이다. */
 export const upcoming = (today: string, now: number, gone: (day: string) => Date) =>
   gone(today).getTime() >= now ? today : new Date(Date.parse(`${today}T12:00:00+09:00`) + 864e5).toISOString().slice(0, 10);
@@ -82,8 +89,8 @@ export function dayFrom(mmdd: string | null, now: string) {
   return null;
 }
 
-/** 0시부터 센 분을 "17:29"로 */
-export const clock = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+/** 0시부터 센 분을 "07:39"로 */
+export const clock = (min: number) => [Math.floor(min / 60), min % 60].map((n) => String(n).padStart(2, "0")).join(":");
 export const short = (name: string) => name.replace(/(해수욕장|해변)$/, "");
 
 /** 장소들을 그날 바다로 지는 곳, 기다릴 곳, 기다려도 안 되는 곳으로 나눈다. gap은 days의 첫날부터 오늘까지, min은 지금 시각(0시부터 센 분)이다. 모든 곳의 해가 지고 나면 내일(late) 것을 본다. */
