@@ -15,9 +15,11 @@ function Strip({ profile, az }: { profile: Point[]; az: number }) {
   const d = Array.from({ length: 81 }, (_, i) => { const p = at(profile, az + i - 40); return `L${i * 1.2} ${(34 - (p.km ? Math.max(p.deg, 0.25) : 0) * 4).toFixed(1)}`; }).join(" ");
   return (
     <svg width="96" height="46" viewBox="0 0 96 46" aria-hidden="true">
-      <rect width="96" height="46" fill="#b4668a" />
-      <circle cx="48" cy="30" r="6" fill="#ffcf5c" />
-      <path d={`M0 34 ${d} L96 46 L0 46Z`} fill="#171320" />
+      {/* 땅은 칠하지 않고 하늘을 오려 비운다. 삼성 인터넷의 어두운 화면은 칠한 땅을 밝게 뒤집는다. */}
+      <g style={{ clipPath: `path("M0 0 ${d} L96 0Z")` }}>
+        <rect width="96" height="46" fill="#b4668a" />
+        <circle cx="48" cy="30" r="6" fill="#ffcf5c" />
+      </g>
     </svg>
   );
 }

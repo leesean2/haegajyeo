@@ -12,6 +12,13 @@ const TALL = 3, HORIZON = 0.68; // 세로를 키우는 최대 배수, 수평선 
 const DUSK = { sky: ["#231f47", "#6b3a6e", "#d65f4f", "#ffb45e"], sea: "#a0495a", sun: "#ffcf5c", land: ["#171320", "#512c47", "#8a4258"] };
 const DAWN = { sky: ["#141a3a", "#3f3d74", "#b4668a", "#f7b28a"], sea: "#7a5a80", sun: "#ffd9a0", land: ["#171320", "#3d2f55", "#6d4a72"] };
 const COMPASS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
+// 크기가 같을 때 버퍼를 새로 만들면 프레임이 밀린다
+const fit = (c: HTMLCanvasElement) => {
+  const x = c.getContext("2d")!, r = devicePixelRatio || 1, w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  x.setTransform(r, 0, 0, r, 0, 0);
+  return x;
+};
 const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
 
 export type Spot = { id: string; name: string; lat: number; lon: number; rows: number[][]; rise?: boolean; picked?: Found };
@@ -27,6 +34,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   const [note, setNote] = useState("");
   const [skyNote, setSkyNote] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
+  const strip = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<number | null>(null);
   const words_ = useRef<HTMLDivElement>(null);
@@ -73,11 +81,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   const marks = !run ? [0] : [...(run.start >= 45 ? [0] : []), run.start, ...(run.end < 364 && run.end - run.start >= 75 ? [run.end] : [])];
 
   useEffect(() => {
-    const c = canvas.current!, x = c.getContext("2d")!;
-    const w = c.clientWidth, h = c.clientHeight, r = devicePixelRatio || 1;
-    // 크기가 같을 때 버퍼를 새로 만들면 프레임이 밀린다
-    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
-    x.setTransform(r, 0, 0, r, 0, 0);
+    const c = canvas.current!, x = fit(c), w = c.clientWidth, h = c.clientHeight;
     const base = Math.round(h * HORIZON), tone = rise ? DAWN : DUSK;
     const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
     // 높은 산이 앞을 막는 곳은 덜 키워, 산과 해가 위의 글을 덮지 않게 한다
@@ -128,6 +132,18 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     }
   });
 
+  // 삼성 인터넷의 어두운 화면은 CSS 색을 뒤집어 손잡이를 감춘다. canvas에 그린 색은 그대로 둔다.
+  useEffect(() => {
+    const c = strip.current!, x = fit(c), w = c.clientWidth - 30, h = c.clientHeight; // 손잡이가 넘칠 자리: 양옆 15, 위아래 8
+    const g = x.createLinearGradient(0, 8, 0, h - 8), [, , from, to] = (rise ? DAWN : DUSK).sky;
+    g.addColorStop(0, from); g.addColorStop(1, to);
+    x.clearRect(0, 0, w + 30, h);
+    x.fillStyle = g;
+    for (const r of runs) x.fillRect(15 + (w * r.start) / 365, 8, (w * (r.end - r.start + 1)) / 365, h - 16);
+    x.fillStyle = "#fff";
+    x.fillRect(13 + (w * daysBetween(now, day)) / 364, 0, 4, h);
+  });
+
   const stop = () => { off.current(); off.current = () => {}; setLive(false); };
   // 삼성 인터넷은 첫 밀기에서 pointer 이벤트를 끊어서 touch와 mouse를 따로 받는다.
   const pan = (x: number, width: number) => {
@@ -137,6 +153,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     stop();
     setLook((v) => ((v ?? e.az) - d * (SPAN / width) + 360) % 360);
   };
+  const before = useRef<string | null>(null); // 띠 위에서 화면을 넘기면 손을 댄 자리로 날이 바뀌므로, 원래 날로 되돌린다
   const start = useRef<{ x: number; y: number } | null>(null);
   const release = () => { drag.current = null; start.current = null; };
 
@@ -198,9 +215,10 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
       <div className="year">
         <Title><small>{spot.name}</small> <b>{lead}</b> <br />{rest}</Title>
         <div className="strip">
-          {runs.map((r) => <i key={r.start} style={{ left: `${r.start / 3.65}%`, width: `${(r.end - r.start + 1) / 3.65}%` }} />)}
+          <canvas ref={strip} aria-hidden="true" />
           <input type="range" min={0} max={364} value={daysBetween(now, day)} aria-label="날짜" aria-valuetext={`${label}, 해가 ${words[e.kind]} ${rise ? "떠요" : "져요"}`}
-            onChange={(ev) => { setPick(addDays(now, +ev.target.value)); setLook(null); }} />
+            onChange={(ev) => { setPick(addDays(now, +ev.target.value)); setLook(null); }}
+            onPointerDown={() => { before.current = pick; }} onPointerCancel={() => setPick(before.current)} />
         </div>
         <p className="ticks" aria-hidden="true">{marks.map((i) => <span key={i} style={{ left: `${i / 3.64}%`, transform: `translateX(-${i / 3.64}%)` }}>{i ? dateText(addDays(now, i)) : "오늘"}</span>)}</p>
         <button className="primary" onClick={() => { setPick(goal); setLook(null); stage.current!.scrollIntoView(); }}>{say(goal)} 수평선 보기</button>
