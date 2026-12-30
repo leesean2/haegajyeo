@@ -99,6 +99,18 @@ export const seaText = (days: number[], rise = false) => {
   return n === days.length ? `앞으로 1년 내내 해가 ${sea}.` : n ? `앞으로 1년 중 ${n}일은 해가 ${sea}.` : `앞으로 1년 동안 해가 ${rise ? "바다에서 뜨는" : "바다로 지는"} 날이 없습니다.`;
 };
 
+/** 측정 주 7일 가운데 해가 바다로 지는 날 수 */
+export const seaInWeek = (week: string, lat: number, lon: number, profile: Point[]) =>
+  Array.from({ length: 7 }, (_, i) => evening(addDays(week, i), lat, lon, profile).kind).filter((k) => k === "바다").length;
+
+/** AI가 노을 명소로 말한 주에 정말 해가 바다로 지는지. seas는 말한 때마다 그 주에 바다로 지는 날 수다. */
+export function tally(seas: number[]) {
+  const n = seas.length, land = seas.filter((s) => !s).length;
+  const of = n === 1 ? "말한 주에는" : land === n || !land ? `말한 ${n}번 모두, 그 주에는` : `말한 ${n}번 중 ${land}번은, 그 주에`;
+  return `${of} 해가 ${land ? "땅 뒤로" : "바다로"} 지는 곳이었습니다.`;
+}
+export const seaLabel = (sea: number) => (sea === 7 ? "바다로" : sea ? `${sea}일만 바다로` : "땅 뒤로");
+
 /** AI가 노을을 말한 곳들에서 찾은 사실. full은 일 년 내내 바다로 지는 곳의 수다. */
 export const finding = (full: number, total: number) =>
   full === total ? `${total}곳 모두 일 년 내내 해가 바다로 집니다.` : full ? `일 년 내내 바다로 지는 곳은 ${full}곳뿐입니다.` : "일 년 내내 바다로 지는 곳은 한 곳도 없습니다.";

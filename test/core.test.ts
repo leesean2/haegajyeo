@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { readFileSync } from "node:fs";
-import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year } from "../lib/view.ts";
+import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally } from "../lib/view.ts";
 import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
@@ -202,4 +202,16 @@ test("지금 해와 지는 자리를 한 화면에 담는다", () => {
     assert.ok(x(f, set) <= 330.001 && x(f, set) >= 200, `${sun} ${x(f, set)}`);
     if (f.span < 180) assert.ok(x(f, set, f.gap) >= 69.999);
   }
+});
+
+test("AI가 노을을 말한 주에 해가 진 쪽을 센다", () => {
+  assert.equal(tally([7, 0, 3]), "말한 3번 중 1번은, 그 주에 해가 땅 뒤로 지는 곳이었습니다.");
+  assert.equal(tally([0, 0]), "말한 2번 모두, 그 주에는 해가 땅 뒤로 지는 곳이었습니다.");
+  assert.equal(tally([7, 7]), "말한 2번 모두, 그 주에는 해가 바다로 지는 곳이었습니다.");
+  assert.equal(tally([0]), "말한 주에는 해가 땅 뒤로 지는 곳이었습니다.");
+  assert.deepEqual([7, 3, 0].map(seaLabel), ["바다로", "3일만 바다로", "땅 뒤로"]);
+  const land = (from: number, to: number) => points(AZ.map((a) => (a >= from && a < to ? [2, 5, 200] : [0, 0, 0])));
+  // 겨울에는 남서쪽(240도쯤)으로 지므로 그쪽 땅에만 가린다
+  assert.equal(seaInWeek("2026-12-27", 36.5, 126.3, land(225, 260)), 0);
+  assert.equal(seaInWeek("2026-06-21", 36.5, 126.3, land(225, 260)), 7);
 });

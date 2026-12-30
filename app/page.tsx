@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Finding from "../components/Finding.tsx";
+import Source from "../components/Source.tsx";
 import Today from "../components/Today.tsx";
 import Viewer from "../components/Viewer.tsx";
-import { all, answers, daysOf, profile, ranked } from "../lib/data.ts";
+import { all, answers, asked, claims, item, placeUrl, profile, questionUrl, ranked } from "../lib/data.ts";
 import { hm } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
-import { at, morning, newYearDay, RISE } from "../lib/view.ts";
+import { at, morning, newYearDay, RISE, seaLabel, tally } from "../lib/view.ts";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -25,9 +26,24 @@ function Strip({ profile, az }: { profile: Point[]; az: number }) {
 }
 
 export default function Home() {
+  const week = claims.filter((c) => c.w === answers.weeks[0]);
   return (
     <>
-      <Today date={answers.at} places={ranked().map((p) => ({ id: p.id, name: p.name, days: daysOf(p) }))}><Finding /></Today>
+      <Today date={answers.at} places={ranked().map(item)} lead={`AI가 노을 명소로 말한 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
+        <Finding />
+        {week.length > 0 && <>
+          <h3>이번 주 AI가 노을 명소로 말한 곳</h3>
+          <p className="meta">{week[0].w} 주 측정. {tally(week.map((c) => c.sea))}</p>
+          <ul className="heard">
+            {week.map((c, i) => { const p = all.find((x) => x.id === c.place)!; return (
+              <li key={i} className={c.sea ? undefined : "land"}>
+                <a href={placeUrl(p.page!)}>{p.name}</a><b>{seaLabel(c.sea)}</b>
+                <span>{c.m}, <a href={questionUrl(c.q)}>“{answers.questions[c.q].text}”</a></span>
+              </li>
+            ); })}
+          </ul>
+        </>}
+      </Today>
       <Viewer date={answers.at} />
       <section>
         <h2>해돋이 명소의 새해 첫 해</h2>
@@ -44,6 +60,12 @@ export default function Home() {
               </li>
             );
           })}
+        </ul>
+      </section>
+      <section>
+        <h2>AI에게 이렇게 물었습니다</h2>
+        <ul className="rows">
+          {asked.map((q) => <li key={q.slug}><div><Link prefetch={false} href={`/q/${q.slug}`}>{q.text}</Link><span>노을 명소로 {tally(q.claims.map((c) => c.sea))}</span></div></li>)}
         </ul>
       </section>
     </>

@@ -7,8 +7,8 @@ import { addDays, dateText, daysBetween, seaRuns, since } from "../lib/view.ts";
 type Item = { id: string; name: string; days: number[] };
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 
-/** 첫 화면. AI가 말한 곳을 오늘 갈 곳, 기다릴 곳, 기다려도 안 되는 곳으로 나눈다. days는 date부터 365일이다. */
-export default function Today({ date, places, children }: { date: string; places: Item[]; children: React.ReactNode }) {
+/** 첫 화면과 질문 화면. AI가 말한 곳을 오늘 갈 곳, 기다릴 곳, 기다려도 안 되는 곳으로 나눈다. days는 date부터 365일이다. */
+export default function Today({ date, places, lead, source, children }: { date: string; places: Item[]; lead: string; source: React.ReactNode; children: React.ReactNode }) {
   const [now, setNow] = useState({ day: date, min: 0 });
   useEffect(() => { const t = new Date(Date.now() + 9 * 36e5); setNow({ day: today(), min: t.getUTCHours() * 60 + t.getUTCMinutes() }); }, []);
   const gap = daysBetween(date, now.day);
@@ -21,9 +21,10 @@ export default function Today({ date, places, children }: { date: string; places
   return (
     <section className="today">
       <div className="sea">
-        <p>AI가 노을 명소로 말한 {places.length}곳 중</p>
+        <p>{lead}</p>
         <h1>{late ? "내일" : "오늘"} 바다로<br />지는 곳</h1>
         {sea.length ? <ul>{sea.map((p) => row(p, hm(p.min)))}</ul> : <p>{late ? "내일" : "오늘"}은 한 곳도 없습니다.</p>}
+        <p className="source">{source}</p>
       </div>
       {wait.length > 0 && <div className="wait">
         <h2>기다리면<br />바다로 지는 곳</h2>

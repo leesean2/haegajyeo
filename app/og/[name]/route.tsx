@@ -1,27 +1,32 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { all, profile } from "../../../lib/data.ts";
+import { all, answers, asked, claims, daysOf, profile } from "../../../lib/data.ts";
+import { evening, morning, seaText, tally } from "../../../lib/view.ts";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
-export const generateStaticParams = () => ["home", ...all.map((p) => p.id)].map((n) => ({ name: `${n}.png` }));
+export const generateStaticParams = () => ["home", ...all.map((p) => p.id), ...asked.map((q) => `q-${q.slug}`)].map((n) => ({ name: `${n}.png` }));
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
   const id = (await params).name.replace(/\.png$/, "");
-  const p = all.find((x) => x.id === id);
+  const p = all.find((x) => x.id === id), q = asked.find((x) => `q-${x.slug}` === id), spot = p ?? all[0];
   const font = await readFile(join(process.cwd(), "node_modules/pretendard/dist/public/static/Pretendard-Bold.otf"));
-  // 그 장소의 실제 지평선(해넘이는 방위 225~315도, 해돋이는 75~165도)을 막대로 그린다.
-  const line = profile(p?.id ?? all[0].id).slice(...(p?.rise ? [75, 166] : [225, 316]));
+  const [title, text] = p ? [p.name, seaText(daysOf(p), p.rise)]
+    : [q ? `“${q.text}”` : "해가 저기서 뜨고 져요", `AI가 노을 명소로 ${tally((q?.claims ?? claims).map((c) => c.sea))}`];
+  // 그 장소의 실제 지평선(해넘이는 방위 225~315도, 해돋이는 75~165도)과 자료를 받은 날 해가 닿는 자리를 그린다.
+  const from = spot.rise ? 75 : 225, line = profile(spot.id).slice(from, from + 91);
+  const x = (((spot.rise ? morning : evening)(answers.at, spot.lat, spot.lon, profile(spot.id)).az - from) / 91) * 1200;
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#e9a15c", color: "#14181c", fontFamily: "P" }}>
-      <div style={{ display: "flex", flexDirection: "column", padding: 72 }}>
-        <div style={{ fontSize: 76 }}>{p ? p.name : "해가 저기서 뜨고 져요"}</div>
-        <div style={{ fontSize: 36, marginTop: 18 }}>{p ? (p.rise ? "해가 바다에서 뜰까, 산 위로 뜰까?" : "해가 바다로 질까, 산 뒤로 질까?") : "해는 어디서 뜨고, 어디로 질까?"}</div>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", backgroundImage: "linear-gradient(#ee8a52, #ffb95f)", color: "#2a1420", fontFamily: "P" }}>
+      <div style={{ display: "flex", flexDirection: "column", padding: "64px 72px 0" }}>
+        <div style={{ fontSize: 40 }}>{title}</div>
+        <div style={{ fontSize: 66, lineHeight: 1.25, marginTop: 14, wordBreak: "keep-all" }}>{text}</div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", alignItems: "flex-end", height: 200 }}>
-          {line.map((q) => <div key={q.az} style={{ width: 1200 / line.length, height: q.km ? Math.min(200, 6 + q.deg * 13) : 0, background: "#14181c" }} />)}
+      <div style={{ display: "flex", flexDirection: "column", position: "relative" }}>
+        <div style={{ position: "absolute", left: x - 70, bottom: 20, width: 140, height: 140, borderRadius: 70, background: "#fff1c9" }} />
+        <div style={{ display: "flex", alignItems: "flex-end", height: 150 }}>
+          {line.map((r) => <div key={r.az} style={{ width: 1200 / line.length, height: r.km ? Math.min(150, 6 + r.deg * 13) : 0, background: "#14181c" }} />)}
         </div>
         <div style={{ height: 90, background: "#1c4a5e" }} />
       </div>

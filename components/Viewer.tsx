@@ -72,6 +72,7 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
     if (at) return show(at);
     const mine = ++asked.current;
     setResults([]); setFindNote("장소를 찾는 중입니다.");
+    const slow = setTimeout(() => mine === asked.current && setFindNote("검색 답이 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
     try {
       const ask = async (text: string) => {
         const res = await fetch(searchUrl(text), { signal: AbortSignal.timeout(15_000) });
@@ -89,7 +90,7 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
       setFindNote(list.length ? "" : "찾지 못했습니다. 봉우리 이름이나 \"37.65, 126.97\" 같은 좌표로 적어 보세요.");
     } catch {
       if (mine === asked.current) setFindNote("장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.");
-    }
+    } finally { clearTimeout(slow); }
   }
 
   function here() {
