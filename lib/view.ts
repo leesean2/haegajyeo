@@ -28,6 +28,14 @@ export function morning(day: string, lat: number, lon: number, profile: Point[])
   return { set, gone, az, point: p, kind: kind(p) };
 }
 
+/** 지금 떠 있는 해와 오늘 지는 자리를 한 화면에 담는 가운데 방위와 폭. 양옆 70px은 해와 시각을 적을 자리다. */
+export function frame(sun: number, set: number, width: number, span: number) {
+  const gap = (set - sun + 360) % 360;
+  const wide = Math.min(180, Math.max(span, (gap * width) / (width - 140)));
+  // 여름 아침처럼 다 담지 못하면 지는 자리를 남긴다
+  return { gap, span: wide, center: (set - Math.min(gap / 2, wide * (0.5 - 70 / width)) + 360) % 360 };
+}
+
 export const RISE = { "바다": "바다에서", "낮은 땅": "낮은 땅 너머에서", "산·섬": "산·섬 위로" } as const;
 
 export const newYearDay = (now: string) => (now.slice(5) === "01-01" ? now : `${+now.slice(0, 4) + 1}-01-01`);

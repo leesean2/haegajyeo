@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { readFileSync } from "node:fs";
-import { addDays, at, dayFrom, evening, finding, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year } from "../lib/view.ts";
+import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year } from "../lib/view.ts";
 import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
@@ -191,4 +191,15 @@ test("산꼭대기 높이를 알면 그 높이에서 본다", async () => {
   const height = async (lat: number, lon: number) => (lat === 37 && lon === 127 ? 700 : 750);
   const low = await horizon(37, 127, [90], height), top = await horizon(37, 127, [90], height, 836);
   assert.ok(top[0].deg < low[0].deg);
+});
+
+test("지금 해와 지는 자리를 한 화면에 담는다", () => {
+  const x = (f: ReturnType<typeof frame>, set: number, back = 0) => 400 / 2 + (((set - f.center + 540) % 360) - 180 - back) * (400 / f.span);
+  // 겨울 정오, 해 지기 1시간 전, 여름 아침. 지는 자리는 늘 오른쪽 끝 70px 안쪽이다.
+  for (const [sun, set] of [[180, 242], [232, 242], [90, 300], [350, 5]]) {
+    const f = frame(sun, set, 400, 50);
+    assert.ok(f.span >= 50 && f.span <= 180);
+    assert.ok(x(f, set) <= 330.001 && x(f, set) >= 200, `${sun} ${x(f, set)}`);
+    if (f.span < 180) assert.ok(x(f, set, f.gap) >= 69.999);
+  }
 });

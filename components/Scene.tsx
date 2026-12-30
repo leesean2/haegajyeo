@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toHash, type Found } from "../lib/find.ts";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
-import { addDays, at, dateText, dayFrom, daysBetween, evening, headline, ics, morning, newYearDay, points, RISE, seaRuns, seaText, since, upcoming, WHERE, year } from "../lib/view.ts";
+import { addDays, at, dateText, dayFrom, daysBetween, evening, frame, headline, ics, morning, newYearDay, points, RISE, seaRuns, seaText, since, upcoming, WHERE, year } from "../lib/view.ts";
 
 // 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
 const spanOf = (width: number) => (width >= 900 ? 110 : 50);
@@ -40,7 +40,6 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   const words_ = useRef<HTMLDivElement>(null);
   const off = useRef<() => void>(() => {});
   const [width, setWidth] = useState(0);
-  const SPAN = spanOf(width); // 화면에 담는 방위
 
   useEffect(() => {
     const t = today(), h = new URLSearchParams(location.hash.slice(1));
@@ -52,7 +51,8 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     const size = () => setWidth(innerWidth);
     size();
     addEventListener("resize", size);
-    return () => { removeEventListener("resize", size); off.current(); };
+    const tick = setInterval(() => { setNow(today()); setClock(Date.now()); }, 30_000); // 해가 조금씩 내려간다
+    return () => { removeEventListener("resize", size); clearInterval(tick); off.current(); };
   }, []);
   useEffect(() => { stop(); setLook(null); setNote(""); setSkyNote(""); }, [spot]);
 
@@ -68,11 +68,21 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   const profile: Point[] = points(spot.rows);
   // 화면이 움직일 때마다 다시 계산하지 않는다
   const e = useMemo(() => sky(day, spot.lat, spot.lon, points(spot.rows)), [day, spot, sky]);
-  const path = useMemo(() => Array.from({ length: 51 }, (_, i) => position(new Date(e.gone.getTime() + (rise ? i * 3 : i * 3 - 150) * 60_000), spot.lat, spot.lon)), [e, spot, rise]);
+  // 오늘 해가 떠 있는 동안에는 지금 있는 자리를 그린다
+  const up = useMemo(() => {
+    const p = position(new Date(clock), spot.lat, spot.lon);
+    return !rise && clock && day === now && clock < e.gone.getTime() && p.alt > 0 ? p : null;
+  }, [clock, day, now, e, spot, rise]);
+  const path = useMemo(() => {
+    const t = e.gone.getTime(), from = up ? clock : rise ? t : t - 9e6, to = rise ? t + 9e6 : t;
+    return Array.from({ length: 51 }, (_, i) => position(new Date(from + ((to - from) * i) / 50), spot.lat, spot.lon));
+  }, [e, spot, rise, up, clock]);
+  // 화면에 담는 방위. 나침반을 켜면 눈에 보이는 폭 그대로 둔다.
+  const { gap, span: SPAN, center: home } = up && !live ? frame(up.az, e.az, width, spanOf(width)) : { gap: 0, span: spanOf(width), center: e.az };
   const from = useMemo(() => year(date, spot.lat, spot.lon, points(spot.rows), rise), [date, spot, rise]);
   const days = since(from, daysBetween(date, now));
   const runs = seaRuns(days), run = runs[0];
-  const center = look ?? e.az;
+  const center = look ?? home;
   const say = (d: string) => (d === now ? "오늘" : d === addDays(now, 1) && d.slice(5) !== "01-01" ? "내일" : dateText(d));
   const label = say(day);
   const [lead, rest] = headline(days, now, rise);
@@ -85,9 +95,10 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     const base = Math.round(h * HORIZON), tone = rise ? DAWN : DUSK;
     const X = (az: number) => w / 2 + (((az - center + 540) % 360) - 180) * (w / SPAN);
     // 높은 산이 앞을 막는 곳은 덜 키워, 산과 해가 위의 글을 덮지 않게 한다
-    const sun = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon);
+    // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리를 쓴다
+    const end = position(new Date(e.gone.getTime() + (rise ? 12 : -12) * 60_000), spot.lat, spot.lon), sun = up ?? end;
     let top = sun.alt;
-    for (let a = Math.floor(e.az - SPAN / 2); a <= e.az + SPAN / 2; a++) top = Math.max(top, at(profile, a).deg);
+    for (let a = Math.floor(home - SPAN / 2); a <= home + SPAN / 2; a++) top = Math.max(top, at(profile, a).deg);
     // 아래 설명 줄은 밀 때 길이가 바뀌므로, 큰 문장 아래에 설명 자리를 고정으로 둔다. 안 그러면 땅이 위아래로 튄다.
     const big = words_.current!.querySelector<HTMLElement>(".big")!;
     const below = words_.current!.offsetTop + big.offsetTop + big.offsetHeight + 60;
@@ -99,8 +110,8 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
       return g;
     };
     x.fillStyle = fade(0, base, [0, 0.35, 0.72, 1].map((v, i) => [v, tone.sky[i]])); x.fillRect(0, 0, w, base);
-    // 지평선에 걸리면 안 보이므로 사라지기 12분 전(뜬 지 12분 뒤)의 자리에 그린다
-    const sx = X(sun.az), sy = Y(sun.alt);
+    const sx = up && look == null ? Math.max(40, X(e.az) - gap * (w / SPAN)) : X(sun.az), sy = Y(sun.alt);
+    const ex = X(end.az), ey = Y(end.alt), falling = up && Math.hypot(sx - ex, sy - ey) > 44;
     const glow = x.createRadialGradient(sx, sy, 0, sx, sy, 90);
     glow.addColorStop(0, "rgba(255,210,122,.8)"); glow.addColorStop(1, "rgba(255,210,122,0)");
     x.fillStyle = glow; x.fillRect(sx - 90, sy - 90, 180, 180);
@@ -110,8 +121,9 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     for (const p of path) if (Math.abs(((p.az - center + 540) % 360) - 180) < 90) x.lineTo(X(p.az), Y(p.alt));
     x.stroke(); x.setLineDash([]);
     x.fillStyle = tone.sun; x.beginPath(); x.arc(sx, sy, 24, 0, Math.PI * 2); x.fill();
+    if (falling) { x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(ex, ey, 16, 0, Math.PI * 2); x.stroke(); x.lineWidth = 1; }
     x.fillStyle = fade(base, h, [[0, tone.sea], [1, "#14181c"]]); x.fillRect(0, base, w, h - base);
-    if (e.kind === "바다") {
+    if (up ? !at(profile, sun.az).km : e.kind === "바다") {
       // 바다에 비친 해
       x.fillStyle = "#ffc46b";
       for (let i = 0; i < 12; i++) { x.globalAlpha = 0.75 - i * 0.055; x.fillRect(sx - 34 + i * 2 + (i % 2) * 9, base + 44 + i * 9, 68 - i * 4, 3); }
@@ -125,10 +137,17 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
       x.lineTo(X(right), base + 1); x.fill();
     }
     x.fillStyle = "#f3ead8"; x.font = "13px system-ui"; x.textAlign = "center";
-    for (let a = Math.ceil((center - SPAN / 2) / 15) * 15; a <= center + SPAN / 2; a += 15) {
+    const step = w / SPAN < 3.5 ? 30 : 15; // 넓게 담으면 눈금 글자가 겹친다
+    for (let a = Math.ceil((center - SPAN / 2) / step) * step; a <= center + SPAN / 2; a += step) {
       x.fillRect(X(a), base + 10, 1, 5);
       const n = (a + 360) % 360; // 북쪽을 넘어가도 0~359로 적는다
       x.fillText(n % 45 === 0 ? dir(n) : `${n}°`, X(a), base + 30);
+    }
+    if (falling) {
+      x.fillStyle = "#fff"; x.font = "700 14px system-ui"; x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 5;
+      x.fillText("지금", sx, sy + 44 < base ? sy + 44 : sy - 34);
+      x.textAlign = "left"; x.fillText(hm(e.gone), ex + 24, ey + 5);
+      x.shadowBlur = 0;
     }
   });
 
@@ -151,7 +170,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     if (!d) return;
     drag.current = x;
     stop();
-    setLook((v) => ((v ?? e.az) - d * (SPAN / width) + 360) % 360);
+    setLook((v) => ((v ?? home) - d * (SPAN / width) + 360) % 360);
   };
   const before = useRef<string | null>(null); // 띠 위에서 화면을 넘기면 손을 댄 자리로 날이 바뀌므로, 원래 날로 되돌린다
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -226,7 +245,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
       <div className="stage" ref={stage}>
         <canvas
           ref={canvas} className="sky" role="img"
-          aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${words[e.kind]} ${rise ? "뜹니다" : "사라집니다"}.`}
+          aria-label={`${dir(center)}쪽 수평선. 해는 방위 ${Math.round(e.az)}도에서 ${words[e.kind]} ${rise ? "뜹니다" : "사라집니다"}.${up ? ` 지금 해는 ${dir(up.az)}쪽 높이 ${Math.round(up.alt)}도에 있습니다.` : ""}`}
           onTouchStart={(ev) => { start.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; drag.current = null; }}
           onTouchMove={(ev) => {
             const t = ev.touches[0], from = start.current;
