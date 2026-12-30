@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
+import "./home.css";
 import { answers, shareImage, SITE } from "../lib/data.ts";
 
 export const metadata: Metadata = {

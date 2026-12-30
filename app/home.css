@@ -1,0 +1,45 @@
+/* 첫 화면. 휴대폰이 기본이라 세 칸을 위에서 아래로 놓고, 900px부터 옆으로 나란히 놓는다. 글자 34px 제목, 22px 장소, 누르는 곳은 34px 이상이다. */
+.today { margin: 0 -24px; }
+.today > div { padding: 34px 24px 30px; }
+/* 삼성 인터넷의 어두운 화면은 CSS 배경색을 어둡게, 진한 글자를 밝게 뒤집는다. 배경은 SVG 그림으로 칠하고, 주황 위의 글자는 filter로 검게 잡는다. */
+.today .sea { padding-top: 64px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ee8a52'/%3E%3Cstop offset='1' stop-color='%23ffb95f'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; color: #2a1420; }
+.today .sea > *, body:has(.today) header a { filter: brightness(0); }
+.today .wait { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Crect width='1' height='1' fill='%235e2430'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.today .end { padding-top: 14px; }
+.today .sea > p { margin: 0; font-size: 15px; font-weight: 700; }
+.today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
+.today li a { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; font-size: 22px; text-decoration: none; }
+.today li { display: flex; align-items: baseline; gap: 14px; }
+.today li a:first-child { flex: 1; }
+.today li a.gr { flex: none; padding: 9px 0; font-size: 13px; font-weight: 500; text-decoration: underline; opacity: .85; }
+.today li b { font-weight: 800; }
+.today li span { font-size: 17px; font-variant-numeric: tabular-nums; }
+.today li span::after { content: "›"; margin-left: 10px; opacity: .6; }
+.today .source { margin: 14px 0 0; font-size: 14px; font-weight: 500; }
+.source a { display: inline-block; padding: 10px 0; }
+.heard li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.today .heard a { display: inline-block; padding: 8px 0; font-size: inherit; text-decoration: underline; }
+.heard > li > a { font-size: 18px; font-weight: 800; }
+.today .heard span { flex-basis: 100%; font-size: 14px; color: var(--sub); }
+.today .heard span a { padding: 9px 0; }
+.today .heard span::after { content: none; }
+.heard b, .real b { color: #ffdf9e; }
+.heard .land b, .land.real b { color: inherit; }
+/* 첫 화면에서 바로 하는 두 가지: 달력에 담기, 보내기 */
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 4px; }
+.act p { flex-basis: 100%; margin: 0; font-size: 14px; font-weight: 700; }
+.act p:empty { display: none; }
+.act a, .act button { flex: 1; display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 0 12px; border: 2px solid currentColor; border-radius: 26px; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; cursor: pointer; }
+summary { min-height: 44px; margin-top: 26px; font-size: 18px; font-weight: 800; cursor: pointer; }
+/* 넓은 화면: 세 칸을 나란히 */
+@media (min-width: 900px) {
+  .today { margin: 0; }
+  .today { display: grid; grid-template-columns: calc(var(--side) + 350px) 1fr calc(var(--side) + 330px); }
+  .today > div { padding: 100px 44px 40px; }
+  .today .sea { padding-top: 76px; padding-left: var(--side); }
+  .today .never { padding-right: var(--side); }
+  .today .end { grid-column: 1 / -1; padding: 28px var(--side) 30px; }
+  .today h1, .today h2 { font-size: 38px; }
+  .finding { font-size: 24px; }
+  .heard { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+}

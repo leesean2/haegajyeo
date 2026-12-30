@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Scene, { type Spot } from "./Scene.tsx";
 import { coords, found, fromHash, searchUrl, type Found } from "../lib/find.ts";
 import { AZ, horizon, sampler, tileUrl } from "../lib/terrain.ts";
+import { ABROAD, HEIGHT_FAILED, HEIGHT_LOADING, HEIGHT_SLOW, LOCATING, LOCATION_DENIED, NO_LOCATION, SEARCH_EMPTY, SEARCH_FAILED, SEARCH_SLOW, SEARCHING } from "../lib/notices.ts";
 import { inKorea } from "../lib/view.ts";
 
 const SAVED = "haegajyeo.places";
@@ -40,8 +41,8 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
   // 고른 곳의 수평선을 휴대폰에서 바로 계산한다. picked가 없으면 지금 내 위치다.
   async function compute(name: string, lat: number, lon: number, picked?: Found) {
     const mine = ++asked.current;
-    setFindNote("주변 높이를 받는 중입니다.");
-    const slow = setTimeout(() => setFindNote("높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
+    setFindNote(HEIGHT_LOADING);
+    const slow = setTimeout(() => setFindNote(HEIGHT_SLOW), 6000);
     try {
       const height = browserHeight();
       const got = await horizon(lat, lon, AZ, height, picked?.ele ?? (await height(lat, lon, 14)));
@@ -50,7 +51,7 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
       setFindNote("");
       return true;
     } catch {
-      if (mine === asked.current) setFindNote("높이 자료를 받지 못했습니다. 연결을 확인하고 다시 눌러 주세요.");
+      if (mine === asked.current) setFindNote(HEIGHT_FAILED);
       return false;
     } finally { clearTimeout(slow); }
   }
@@ -71,8 +72,8 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
     const at = coords(q);
     if (at) return show(at);
     const mine = ++asked.current;
-    setResults([]); setFindNote("장소를 찾는 중입니다.");
-    const slow = setTimeout(() => mine === asked.current && setFindNote("검색 답이 늦게 오고 있습니다. 조금만 기다려 주세요."), 6000);
+    setResults([]); setFindNote(SEARCHING);
+    const slow = setTimeout(() => mine === asked.current && setFindNote(SEARCH_SLOW), 6000);
     try {
       const ask = async (text: string) => {
         const res = await fetch(searchUrl(text), { signal: AbortSignal.timeout(15_000) });
@@ -87,21 +88,21 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
       }
       if (mine !== asked.current) return;
       setResults(list);
-      setFindNote(list.length ? "" : "찾지 못했습니다. 봉우리 이름이나 \"37.65, 126.97\" 같은 좌표로 적어 보세요.");
+      setFindNote(list.length ? "" : SEARCH_EMPTY);
     } catch {
-      if (mine === asked.current) setFindNote("장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.");
+      if (mine === asked.current) setFindNote(SEARCH_FAILED);
     } finally { clearTimeout(slow); }
   }
 
   function here() {
-    if (!navigator.geolocation) return setFindNote("이 브라우저는 위치를 알 수 없습니다.");
+    if (!navigator.geolocation) return setFindNote(NO_LOCATION);
     const mine = ++asked.current;
-    setFindNote("위치를 확인하는 중입니다.");
+    setFindNote(LOCATING);
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (mine !== asked.current) return;
-      if (!inKorea(coords.latitude, coords.longitude)) return setFindNote("지금은 국내 위치만 계산합니다.");
+      if (!inKorea(coords.latitude, coords.longitude)) return setFindNote(ABROAD);
       compute("지금 내 위치", coords.latitude, coords.longitude);
-    }, () => setFindNote("위치를 받지 못했습니다. 위치 권한을 확인해 주세요."), { timeout: 15_000 });
+    }, () => setFindNote(LOCATION_DENIED), { timeout: 15_000 });
   }
 
   const finder = (

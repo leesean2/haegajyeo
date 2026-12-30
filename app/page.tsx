@@ -32,7 +32,8 @@ export default function Home() {
       <Today date={answers.at} places={ranked().map(item)} lead={`AI가 노을 명소로 말한 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
         <Finding />
         {week.length > 0 && <>
-          <h3>이번 주 AI가 노을 명소로 말한 곳</h3>
+          <details>
+          <summary>이번 주 AI가 노을 명소로 말한 곳 {week.length}건 ({week[0].w} 주 측정)</summary>
           <p className="meta">{week[0].w} 주 측정. {tally(week.map((c) => c.sea))}</p>
           <ul className="heard">
             {week.map((c, i) => { const p = all.find((x) => x.id === c.place)!; return (
@@ -42,6 +43,7 @@ export default function Home() {
               </li>
             ); })}
           </ul>
+          </details>
         </>}
       </Today>
       <Viewer date={answers.at} />

@@ -12,33 +12,6 @@ h1 { font-size: 26px; line-height: 1.3; margin: 10px 0 20px; text-wrap: balance;
 h2 { font-size: 18px; margin: 0 0 4px; }
 section { margin-top: 40px; }
 .viewer, .today { margin-top: 0; }
-/* 첫 화면: 오늘 갈 곳, 기다릴 곳, 기다려도 안 되는 곳 */
-.today { margin: 0 -24px; }
-.today > div { padding: 34px 24px 30px; }
-/* 삼성 인터넷의 어두운 화면은 CSS 배경색을 어둡게, 진한 글자를 밝게 뒤집는다. 배경은 SVG 그림으로 칠하고, 주황 위의 글자는 filter로 검게 잡는다. */
-.today .sea { padding-top: 64px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ee8a52'/%3E%3Cstop offset='1' stop-color='%23ffb95f'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; color: #2a1420; }
-.today .sea > *, body:has(.today) header a { filter: brightness(0); }
-.today .wait { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Crect width='1' height='1' fill='%235e2430'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-.today .end { padding-top: 14px; }
-.today .sea > p { margin: 0; font-size: 15px; font-weight: 700; }
-.today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
-.today li a { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; font-size: 22px; text-decoration: none; }
-.today li { display: flex; align-items: baseline; gap: 14px; }
-.today li a:first-child { flex: 1; }
-.today li a.gr { flex: none; padding: 9px 0; font-size: 13px; font-weight: 500; text-decoration: underline; opacity: .85; }
-.today li b { font-weight: 800; }
-.today li span { font-size: 17px; font-variant-numeric: tabular-nums; }
-.today li span::after { content: "›"; margin-left: 10px; opacity: .6; }
-.today .source { margin: 14px 0 0; font-size: 14px; font-weight: 500; }
-.source a { display: inline-block; padding: 10px 0; }
-.heard li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
-.today .heard a { display: inline-block; padding: 8px 0; font-size: inherit; text-decoration: underline; }
-.heard > li > a { font-size: 18px; font-weight: 800; }
-.today .heard span { flex-basis: 100%; font-size: 14px; color: var(--sub); }
-.today .heard span a { padding: 9px 0; }
-.today .heard span::after { content: none; }
-.heard b, .real b { color: #ffdf9e; }
-.heard .land b, .land.real b { color: inherit; }
 h3 { margin: 26px 0 0; font-size: 18px; }
 .week { white-space: nowrap; }
 .finding { text-wrap: balance; margin: 0; font-size: 19px; font-weight: 800; color: #ffdf9e; }
@@ -132,13 +105,6 @@ footer { margin-top: 48px; padding-bottom: 32px; }
   main { padding: 0; }
   main > :not(.viewer, .today) { margin-left: var(--side); margin-right: var(--side); }
   .viewer, .today { margin: 0; }
-  .today { display: grid; grid-template-columns: calc(var(--side) + 350px) 1fr calc(var(--side) + 330px); }
-  .today > div { padding: 100px 44px 40px; }
-  .today .sea { padding-top: 76px; padding-left: var(--side); }
-  .today .never { padding-right: var(--side); }
-  .today .end { grid-column: 1 / -1; padding: 28px var(--side) 30px; }
-  .today h1, .today h2 { font-size: 38px; }
-  .finding { font-size: 24px; }
   .viewer > .scene > :not(.stage, .turn) { padding-left: var(--side); padding-right: var(--side); }
   .year { padding-top: 96px; padding-bottom: 40px; }
   .year h1, .year h2 { font-size: 58px; }
@@ -158,6 +124,6 @@ footer { margin-top: 48px; padding-bottom: 32px; }
   .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-items: start; padding-top: 28px; }
   .panel .finder { margin-top: 8px; }
   main > .finder { max-width: 620px; }
-  .rows, .talk, .heard { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .rows, .talk { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toHash, type Found } from "../lib/find.ts";
 import { ease, heading, hm, position, today, trueNorth } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
+import { COMPASS_DENIED, COMPASS_SILENT, COPIED } from "../lib/notices.ts";
 import { addDays, at, dateText, dayFrom, daysBetween, evening, frame, headline, ics, morning, newYearDay, points, RISE, seaRuns, seaText, since, upcoming, WHERE, year } from "../lib/view.ts";
 
 // 넓은 화면은 더 넓은 방위를 담는다. 그대로 두면 땅이 지나치게 커진다.
@@ -179,7 +180,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   async function compass() {
     if (live) return stop();
     const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
-    if (D.requestPermission && (await D.requestPermission().catch(() => "denied")) !== "granted") return setSkyNote("방향 권한이 없어 손가락으로 밀어 봅니다.");
+    if (D.requestPermission && (await D.requestPermission().catch(() => "denied")) !== "granted") return setSkyNote(COMPASS_DENIED);
     let got = false;
     const on = (ev: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
       const h = ev.webkitCompassHeading ?? (ev.absolute && ev.alpha != null ? heading(ev.alpha, ev.beta ?? 90, ev.gamma ?? 0) : null);
@@ -191,7 +192,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     setLook(null);
     window.addEventListener(name, on as EventListener);
-    const timer = setTimeout(() => { if (!got) { stop(); setSkyNote("이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요."); } }, 2000);
+    const timer = setTimeout(() => { if (!got) { stop(); setSkyNote(COMPASS_SILENT); } }, 2000);
     off.current = () => { clearTimeout(timer); window.removeEventListener(name, on as EventListener); };
     setLive(true);
   }
@@ -218,7 +219,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
     const text = `${spot.id || spot.picked ? spot.name : "내가 있는 곳"}, ${dateText(day)} ${hm(e.gone)}에 해가 ${words[e.kind]} ${rise ? "떠요" : "져요"}. ${url()}`;
     try {
       if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); setNote("보낼 글을 복사했습니다."); }
+      else { await navigator.clipboard.writeText(text); setNote(COPIED); }
     } catch {}
   }
 

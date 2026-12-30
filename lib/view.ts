@@ -116,8 +116,8 @@ export const finding = (full: number, total: number) =>
   full === total ? `${total}곳 모두 일 년 내내 해가 바다로 집니다.` : full ? `일 년 내내 바다로 지는 곳은 ${full}곳뿐입니다.` : "일 년 내내 바다로 지는 곳은 한 곳도 없습니다.";
 
 /** 하루 일정 하나짜리 .ics. 지거나 뜨기 30분 전에 시작한다. */
-export function ics(title: string, gone: Date, url: string) {
+export function ics(title: string, gone: Date, url: string, stamp = new Date()) {
   const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haegajyeo//KO", "BEGIN:VEVENT", `UID:${f(gone)}-${encodeURIComponent(title)}@haegajyeo`, `DTSTAMP:${f(new Date())}`,
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haegajyeo//KO", "BEGIN:VEVENT", `UID:${f(gone)}-${encodeURIComponent(title)}@haegajyeo`, `DTSTAMP:${f(stamp)}`,
     `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${title}`, `DESCRIPTION:${url}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }

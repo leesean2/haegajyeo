@@ -26,5 +26,5 @@ export const categoryUrl = (key: string) => `https://www.genrank.com/ko-kr/c/${k
 /** 자료를 받은 날부터 365일 */
 export const daysOf = (p: Place) => year(answers.at, p.lat, p.lon, profile(p.id), p.rise);
 /** 첫 화면과 질문 화면의 목록 한 줄 */
-export const item = (p: Place) => ({ id: p.id, name: p.name, days: daysOf(p), url: placeUrl(p.page!) });
+export const item = (p: Place) => ({ id: p.id, name: p.name, days: daysOf(p), url: placeUrl(p.page!), page: `${SITE}/p/${p.id}/` });
 export const shareImage = (name: string) => ({ images: [{ url: `${SITE}/og/${name}.png`, width: 1200, height: 630 }] });
