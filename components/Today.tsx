@@ -27,7 +27,7 @@ export default function Today({ date, places, lead, source, children }: { date: 
         <p>{lead}</p>
         <h1>{late ? "내일" : "오늘"} 바다로<br />지는 곳</h1>
         {sea.length ? <ul>{sea.map((p) => row(p, hm(p.min)))}</ul> : <p>{late ? "내일" : "오늘"}은 한 곳도 없습니다.</p>}
-        {sea.length > 0 && act(sea[0], gap + late)}
+        {sea.length > 0 && act(sea.find((p) => late || p.min >= now.min) ?? sea[0], gap + late)}
         <p className="source">{source}</p>
       </div>
       {wait.length > 0 && <div className="wait">
