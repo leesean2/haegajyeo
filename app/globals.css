@@ -34,7 +34,7 @@ h3 { margin: 26px 0 0; font-size: 18px; }
 .strip input::-moz-range-thumb { width: 30px; border: 0; background: none; }
 .ticks { position: relative; height: 24px; margin: 10px 0 20px; font-size: 15px; font-weight: 600; }
 .ticks span { position: absolute; white-space: nowrap; }
-.year .primary { min-height: 54px; border: 0; background: var(--ink); color: #2a1420; }
+.year .primary { min-height: 54px; }
 .stage { position: relative; height: clamp(480px, 88svh, 700px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233b1723'/%3E%3Cstop offset='0.65' stop-color='%23d65f4f'/%3E%3Cstop offset='1' stop-color='%2314181c'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; color: #fff; }
 .turn { position: absolute; top: 10px; right: 16px; z-index: 3; display: flex; padding: 3px; border-radius: 24px; background: #2a2526; }
 .turn button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 20px; background: none; font-size: 13px; font-weight: 700; }
@@ -51,7 +51,7 @@ h3 { margin: 26px 0 0; font-size: 18px; }
 .why { margin: 10px 0 0; font-size: 14px; }
 .dock { bottom: 16px; text-align: center; }
 .dock .status { margin: 0 0 8px; font-size: 14px; }
-.dock .primary { border: 0; min-height: 54px; background: var(--ink); color: #2a1420; text-shadow: none; }
+.dock .primary { min-height: 54px; text-shadow: none; }
 .dock .primary[aria-pressed="true"] { background: rgba(0,0,0,.45); color: #fff; }
 .find { display: flex; gap: 8px; margin-bottom: 12px; }
 .find input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border-radius: 26px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; }
@@ -69,7 +69,10 @@ h3 { margin: 26px 0 0; font-size: 18px; }
 .meta, footer { font-size: 14px; color: var(--sub); }
 .meta { margin: 8px 0; min-height: 44px; }
 button { font: inherit; color: inherit; cursor: pointer; }
-.primary, .secondary { width: 100%; min-height: 52px; border-radius: 27px; border: 2px solid var(--sun); background: var(--sun); color: #14181c; font-weight: 800; }
+.primary, .secondary { width: 100%; min-height: 52px; border-radius: 27px; border: 2px solid transparent; font-weight: 800; }
+/* 주요 버튼. 삼성 인터넷이 어두운 화면에서 색을 바꾸지 않게, 노을색은 그림으로 깔고 글자는 filter로 검게 한다. */
+.primary, .fall .act > :first-child { border-color: transparent; color: #2a1420; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffcf8a'/%3E%3Cstop offset='1' stop-color='%23ffb95f'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100% border-box; }
+.primary:not([aria-pressed="true"]) > span, .fall .act > :first-child > span { display: inline-block; filter: brightness(0); }
 .secondary { background: transparent; color: var(--ink); border-color: currentColor; }
 .primary[aria-pressed="true"] { background: transparent; color: var(--ink); }
 .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }

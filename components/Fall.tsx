@@ -53,7 +53,7 @@ export default function Fall({ date, places, source }: { date: string; places: S
     const Y = (alt: number, when = t) => base - alt * zoom(high, close, when);
 
     function measure() {
-      const r = devicePixelRatio || 1, text = title.current!.offsetTop + title.current!.offsetHeight;
+      const r = devicePixelRatio || 1, text = title.current!.getBoundingClientRect().bottom - c.getBoundingClientRect().top;
       w = c.clientWidth; h = c.clientHeight; c.width = Math.round(w * r); c.height = Math.round(h * r); x.setTransform(r, 0, 0, r, 0, 0);
       // 키가 작은 휴대폰에서는 버튼이 수평선을 덮지 않게 수평선을 올린다
       base = Math.round(Math.min(h * 0.655, low.current!.offsetTop - 44)); side = w < 900 ? 70 : w * 0.2; rest = w < 900 ? w - 95 : w * 0.68;
@@ -93,12 +93,16 @@ export default function Fall({ date, places, source }: { date: string; places: S
       }
       if (t < gone) {
         const font = (size: number, weight: number) => `${weight} ${size}px "Pretendard Variable", Pretendard, system-ui`;
-        const still = t === first;
-        x.fillStyle = ink; x.font = font(17, 800);
-        const room = sx + R + 190 < w, tx = room ? sx + R + 12 : sx - R - 12; // 오른쪽이 좁으면 왼쪽에 적는다
-        x.textAlign = room ? "left" : "right";
-        x.fillText(`${still && live ? "지금 " : ""}${hm(new Date(t))}`, tx, sy + (still ? -4 : 6));
-        if (still) { x.font = font(15, 600); x.fillText("↓ 해를 끌어내려 보세요", tx, sy + 18); }
+        x.fillStyle = NOON.ink; x.font = font(17, 800); // 해 둘레의 하늘은 저녁에도 밝다
+        if (t === first) {
+          const room = sx + R + 190 < w, tx = room ? sx + R + 12 : sx - R - 12; // 오른쪽이 좁으면 왼쪽에 적는다
+          x.textAlign = room ? "left" : "right";
+          x.fillText(`${live ? "지금 " : ""}${hm(new Date(t))}`, tx, sy - 4);
+          x.font = font(15, 600); x.fillText("↓ 해를 끌어내려 보세요", tx, sy + 18);
+        } else {
+          // 내려가는 동안에는 손가락과 땅에 가리지 않게 해 위에 적는다
+          x.textAlign = "center"; x.fillText(hm(new Date(t)), sx, sy - R - 10);
+        }
       }
       handle.current!.style.transform = `translate(${sx - TOUCH / 2}px, ${sy - TOUCH / 2}px)`;
       if (isDusk !== f > 0.5) setDusk((isDusk = f > 0.5));
@@ -161,9 +165,9 @@ export default function Fall({ date, places, source }: { date: string; places: S
       </div>
       <div className="low" ref={low}>
         <div className={`act${done ? "" : " later"}`}>
-          {!trip ? <button onClick={() => setPick({ id: order[0].id, turn: turn + 1 })}>{short(order[0].name)} 보기</button>
-            : kept ? <a href={trip.file} download="haegajyeo.ics">달력에 담기</a>
-            : <button onClick={keep}>{when}{ahead! > 1 && "에"} 갈래요</button>}
+          {!trip ? <button onClick={() => setPick({ id: order[0].id, turn: turn + 1 })}><span>{short(order[0].name)} 보기</span></button>
+            : kept ? <a href={trip.file} download="haegajyeo.ics"><span>달력에 담기</span></a>
+            : <button onClick={keep}><span>{when}{ahead! > 1 && "에"} 갈래요</span></button>}
           {trip && <button onClick={async () => setNote(await share(trip.text))}>친구에게 보내기</button>}
         </div>
         <p role="status">{note}</p>

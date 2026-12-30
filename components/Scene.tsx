@@ -238,7 +238,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
             onPointerDown={() => { before.current = pick; }} onPointerCancel={() => setPick(before.current)} />
         </div>
         <p className="ticks" aria-hidden="true">{marks.map((i) => <span key={i} style={{ left: `${i / 3.64}%`, transform: `translateX(-${i / 3.64}%)` }}>{i ? dateText(addDays(now, i)) : "오늘"}</span>)}</p>
-        <button className="primary" onClick={() => { setPick(goal); setLook(null); stage.current!.scrollIntoView(); }}>{say(goal)} 수평선 보기</button>
+        <button className="primary" onClick={() => { setPick(goal); setLook(null); stage.current!.scrollIntoView(); }}><span>{say(goal)} 수평선 보기</span></button>
       </div>
       <div className="stage" ref={stage}>
         <canvas
@@ -275,7 +275,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
         <div className="dock">
           <p className="status" role="status">{skyNote}</p>
           <p className="mouse">수평선을 마우스로 끌어 둘러보세요. 휴대폰에서 열면 몸을 돌려 볼 수 있습니다.</p>
-          <button className="primary" aria-pressed={live} onClick={compass}>{live ? "나침반 끄기" : "휴대폰을 들고 몸 돌려 보기"}</button>
+          <button className="primary" aria-pressed={live} onClick={compass}><span>{live ? "나침반 끄기" : "휴대폰을 들고 몸 돌려 보기"}</span></button>
         </div>
       </div>
       <div className="panel">
