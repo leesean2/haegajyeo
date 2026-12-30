@@ -4,14 +4,14 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Pretendard Variable", Pretendard, system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 header, main, footer, .warn { max-width: 480px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 header { position: absolute; z-index: 2; left: 0; right: 0; padding-top: 8px; font-size: 14px; font-weight: 800; color: #fff; }
-main > :first-child:not(.viewer, .today) { padding-top: 56px; }
+main > :first-child:not(.viewer, .today, .fall) { padding-top: 56px; }
 body:has(.today) header { color: #2a1420; }
 header a { display: inline-block; padding: 10px 0; text-decoration: none; }
 a { color: inherit; text-underline-offset: 3px; }
 h1 { font-size: 26px; line-height: 1.3; margin: 10px 0 20px; text-wrap: balance; }
 h2 { font-size: 18px; margin: 0 0 4px; }
 section { margin-top: 40px; }
-.viewer, .today { margin-top: 0; }
+.viewer, .today, .fall { margin-top: 0; }
 h3 { margin: 26px 0 0; font-size: 18px; }
 .week { white-space: nowrap; }
 .finding { text-wrap: balance; margin: 0; font-size: 19px; font-weight: 800; color: #ffdf9e; }
@@ -103,7 +103,7 @@ footer { margin-top: 48px; padding-bottom: 32px; }
   body { --side: max(32px, calc((100vw - 1080px) / 2)); }
   header { padding-top: 16px; font-size: 18px; }
   main { padding: 0; }
-  main > :not(.viewer, .today) { margin-left: var(--side); margin-right: var(--side); }
+  main > :not(.viewer, .today, .fall) { margin-left: var(--side); margin-right: var(--side); }
   .viewer, .today { margin: 0; }
   .viewer > .scene > :not(.stage, .turn) { padding-left: var(--side); padding-right: var(--side); }
   .year { padding-top: 96px; padding-bottom: 40px; }

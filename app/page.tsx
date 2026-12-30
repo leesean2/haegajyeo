@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Fall from "../components/Fall.tsx";
 import Finding from "../components/Finding.tsx";
 import Source from "../components/Source.tsx";
 import Today from "../components/Today.tsx";
 import Viewer from "../components/Viewer.tsx";
-import { all, answers, asked, categoryUrl, claims, item, placeUrl, profile, questionUrl, ranked, topics } from "../lib/data.ts";
+import { all, answers, asked, categoryUrl, claims, claimsOf, item, placeUrl, profile, questionUrl, ranked, rows, topics } from "../lib/data.ts";
 import { hm } from "../lib/sun.ts";
 import type { Point } from "../lib/terrain.ts";
-import { at, morning, newYearDay, RISE, seaLabel, tally } from "../lib/view.ts";
+import { at, morning, newYearDay, RISE, seaLabel, tally, west } from "../lib/view.ts";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -27,9 +28,12 @@ function Strip({ profile, az }: { profile: Point[]; az: number }) {
 
 export default function Home() {
   const week = claims.filter((c) => c.w === answers.weeks[0]);
+  // 두 화면에 같은 목록을 넘겨야 자료가 HTML에 한 번만 담긴다
+  const list = ranked().map((p) => ({ ...item(p), lat: p.lat, lon: p.lon, count: claimsOf(p.id).length, land: west(rows(p.id)) }));
   return (
     <>
-      <Today date={answers.at} places={ranked().map(item)} lead={`AI가 노을 명소로 말한 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
+      <Fall date={answers.at} places={list} source={<Source question={asked[0]} etc />} />
+      <Today title="h2" date={answers.at} places={list} lead={`AI가 노을 명소로 말한 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
         <Finding />
         {week.length > 0 && <>
           <details>

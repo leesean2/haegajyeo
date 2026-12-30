@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main>{children}</main>
         <footer>
           <p>AI 답 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. 지형: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>(Mapzen, AWS). 좌표: © OpenStreetMap 기여자.</p>
-          <p>해의 위치는 계산값입니다. 작은 바위, 건물, 나무, 구름은 반영되지 않습니다. 내 위치는 저장하지 않고, 누르면 주변 높이 그림만 AWS에서 받습니다. 장소를 검색하면 검색어가 OpenStreetMap에 전달되고, 고른 장소는 이 기기에만 저장합니다.</p>
+          <p>해의 위치는 계산값입니다. 작은 바위, 건물, 나무, 구름은 반영되지 않습니다. 내 위치는 저장하지 않고, 누르면 주변 높이 그림만 AWS에서 받습니다. 장소를 검색하면 검색어가 OpenStreetMap에 전달되고, 고른 장소와 가기로 한 날은 이 기기에만 저장합니다.</p>
         </footer>
       </body>
     </html>

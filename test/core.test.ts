@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { readFileSync } from "node:fs";
-import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally } from "../lib/view.ts";
+import { addDays, at, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally, fromWest, nextSea, plan, split, west } from "../lib/view.ts";
 import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
@@ -214,4 +214,28 @@ test("AI가 노을을 말한 주에 해가 진 쪽을 센다", () => {
   // 겨울에는 남서쪽(240도쯤)으로 지므로 그쪽 땅에만 가린다
   assert.equal(seaInWeek("2026-12-27", 36.5, 126.3, land(225, 260)), 0);
   assert.equal(seaInWeek("2026-06-21", 36.5, 126.3, land(225, 260)), 7);
+});
+
+test("오늘 갈 곳, 기다릴 곳, 안 되는 곳으로 나누고 다 지고 나면 내일을 본다", () => {
+  const days = (f: (i: number) => number) => ({ days: Array.from({ length: 365 }, (_, i) => f(i)) });
+  const now = days(() => 1040), soon = days((i) => (i < 4 ? -1040 : 1040)), later = days((i) => (i < 50 ? -1040 : 1040)), no = days(() => -1040);
+  const a = split([no, later, now, soon], 0, 900);
+  assert.deepEqual([a.late, a.sea.length, a.wait.map((p) => p.next), a.never.length], [0, 1, [4, 50], 1]);
+  const b = split([no, later, now, soon], 3, 1041); // 사흘 뒤 해가 다 진 저녁
+  assert.deepEqual([b.late, b.sea.length, b.wait.map((p) => p.next)], [1, 2, [46]]);
+  assert.deepEqual([nextSea(now.days, 900), nextSea(now.days, 1041), nextSea(soon.days, 900), nextSea(no.days, 0)], [0, 1, 4, undefined]);
+});
+
+test("서쪽 지형만 보내도 해가 지는 때와 가리는 땅이 같다", () => {
+  const all = JSON.parse(readFileSync(new URL("../data/horizon.json", import.meta.url), "utf8")), places = JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"));
+  for (const p of places) for (const day of ["2026-12-21", "2027-03-20", "2027-06-21"]) {
+    const a = evening(day, p.lat, p.lon, points(all[p.id])), b = evening(day, p.lat, p.lon, fromWest(west(all[p.id])));
+    assert.deepEqual([b.gone, b.point.km], [a.gone, a.point.km], `${p.id} ${day}`);
+  }
+});
+
+test("달력 파일과 보낼 글에 고른 날이 담긴다", () => {
+  const p = plan("만리포", "2027-02-19", "18:20", "https://x/p/mallipo/");
+  assert.equal(p.text, "만리포, 2월 19일 18:20에 해가 바다로 져요. https://x/p/mallipo/#d=0219");
+  assert.match(decodeURIComponent(p.file), /DTSTART:20270219T085000Z/);
 });

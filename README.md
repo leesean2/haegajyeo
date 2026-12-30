@@ -1,24 +1,28 @@
 # 해가 저기서 뜨고 져요
 
-AI가 노을 명소라고 한 곳 가운데 오늘 해가 정말 바다로 지는 곳은 어디인지, 아니라면 언제 가야 하는지 알려 주는 웹입니다. 휴대폰을 들고 몸을 돌리면 그날 그곳의 수평선이 따라 돕니다.
+AI가 노을 명소라고 한 곳 가운데 오늘 해가 정말 바다로 지는 곳은 어디인지, 아니라면 언제 가야 하는지 알려 주는 웹입니다. 첫 화면에서 해를 손가락으로 끌어내리면 그곳의 실제 지형에서 바다로 지는지, 땅 뒤로 지는지 바로 보입니다.
 
 https://leesean2.github.io/haegajyeo/
 
-![휴대폰 화면 세 장. 첫 화면에서 친구에게 보내기를 누른 때, 만리포는 2월 19일부터 바다로 진다고 알려 주는 때, 그날의 수평선](docs/phone.png)
+![휴대폰 첫 화면 네 장. 꽃지에서 해를 끌어내리기 전, 바다로 진 때, 만리포에서 땅 뒤로 진 때, 가기로 한 날을 정하고 다시 열었을 때](docs/phone.png)
 
-일몰을 보러 해변에 가려는 사람이 출발 전에, 또는 그 자리에서 엽니다. [PC 화면](docs/screen.png)은 세 칸을 옆으로 놓습니다.
+일몰을 보러 해변에 가려는 사람이 출발 전에, 또는 그 자리에서 엽니다. [PC 화면](docs/screen.png)도 따로 맞췄습니다.
 
 ## 눌러 볼 것
 
 | 누르는 것 | 화면에 나오는 결과 | 코드 |
 |---|---|---|
-| 첫 화면 그대로 | 오늘 바다로 지는 곳과 시각, 기다리면 되는 곳과 날짜, 기다려도 땅 뒤로 지는 곳 | `components/Today.tsx` |
-| 첫 화면의 "달력에 담기" | 아직 해가 지지 않은 첫 곳의 해넘이가 30분 전 알림과 함께 달력 파일로 내려받아짐 | `components/Actions.tsx`, `lib/view.ts`의 `ics` |
-| 첫 화면의 "친구에게 보내기" | 휴대폰의 보내기 창이 열림. 없는 브라우저에서는 글을 복사하고 "보낼 글을 복사했습니다"라고 알림 | `components/Actions.tsx` |
+| 첫 화면의 해를 아래로 끌기 | 시각이 흐르고 하늘이 물들다가 "해가 바다로 졌어요" 또는 "땅 뒤로 졌어요"가 나옴. 가리는 땅까지의 거리와 바다로 지기 시작하는 날도 나옴. 4초 동안 손대지 않으면 저절로 한 번 짐 | `components/Fall.tsx` |
+| "꽃지", "만리포" 같은 이름 | AI가 말한 다른 곳의 지형과 지금 해로 바뀜 | `components/Fall.tsx` |
+| "오늘 갈래요", "2월 19일에 갈래요" | 다음에 열면 맨 위에 "만리포 가는 날, 50일 남음"이 나옴. 이어서 "달력에 담기"를 누르면 30분 전 알림이 든 달력 파일을 받음 | `components/Fall.tsx`, `lib/view.ts`의 `plan` |
+| "친구에게 보내기" | 휴대폰의 보내기 창이 열림. 없는 브라우저에서는 글을 복사하고 "보낼 글을 복사했습니다"라고 알림 | `components/Actions.tsx` |
+| 그 아래 세 칸 | 오늘 바다로 지는 곳과 시각, 기다리면 되는 곳과 날짜, 기다려도 땅 뒤로 지는 곳 | `components/Today.tsx` |
 | 장소 이름 | "2월 19일부터 해가 바다로 져요" 한 문장과 1년 띠. 띠를 밀면 그날의 수평선으로 바뀜 | `app/p/[id]/page.tsx`, `components/Scene.tsx` |
 | "휴대폰을 들고 몸 돌려 보기" | 나침반을 따라 수평선이 돌고, 해가 지는 쪽을 찾음. PC에서는 마우스로 끎 | `components/Scene.tsx` |
 | "가려는 곳 찾기", "지금 내 위치에서 보기" | 국내 산, 바닷가 이름이나 좌표, 서 있는 곳의 수평선을 그 자리에서 계산. 고른 곳은 "내 장소"로 남아 다시 열 때 나옴 | `components/Viewer.tsx` |
 | "해돋이" | 해가 뜨는 시각과 자리. 연말에는 1월 1일 첫 해를 먼저 보여 줌 | `components/Scene.tsx` |
+
+![세 칸 목록, 만리포의 1년 띠, 몸을 돌려 보는 수평선](docs/phone-more.png)
 
 `/q/질문`, `/c/카테고리` 화면은 그 질문이나 분류에서 AI가 말한 곳만 모아 오늘 갈 곳과 기다릴 곳을 나눕니다. 보낸 주소를 열면 같은 곳, 같은 날이 보입니다. 다시 올 때마다 오늘 갈 곳이 바뀌고, AI가 말한 곳은 매주 화요일 새 측정으로 바뀝니다.
 
@@ -48,37 +52,41 @@ npm run build            # out/
 
 바닷가에서 한 손으로 여는 화면이라 휴대폰을 기본으로 정하고, 900px부터 넓은 배치로 바꿉니다.
 
-- 순서: 오늘 갈 곳, 바로 할 일 두 가지, 기다릴 곳, 못 가는 곳, 자료에서 찾은 사실 순입니다. AI에게 물은 질문과 분류 목록은 접어 두었습니다.
-- 색: 오늘 갈 곳은 해 질 때의 주황(`#ee8a52`에서 `#ffb95f`), 기다릴 곳은 와인색(`#5e2430`), 못 가는 곳은 해가 진 뒤의 어두운 색(`#14181c`)입니다. 색만 봐도 셋이 갈립니다.
-- 글꼴: Pretendard 하나를 굵기로 나눕니다. 제목 34px 900, 장소 22px 800, 시각 17px에 숫자 폭을 맞췄습니다.
+- 순서: 질문 한 줄, 끌어내릴 해, 결과와 바로 할 일 두 가지가 한 화면에 들어옵니다. 그 아래로 오늘 갈 곳, 기다릴 곳, 못 가는 곳, 자료에서 찾은 사실이 이어집니다. AI에게 물은 질문과 분류 목록은 접어 두었습니다.
+- 색: 첫 화면은 해가 내려가는 만큼 낮의 살구색(`#ffe3ad`)에서 저녁의 와인색(`#3b1723`)으로 바뀌고, 글자도 진한 색에서 밝은 색으로 바뀝니다. 오늘 갈 곳은 해 질 때의 주황(`#ee8a52`에서 `#ffb95f`), 기다릴 곳은 와인색(`#5e2430`), 못 가는 곳은 해가 진 뒤의 어두운 색(`#14181c`)입니다. 색만 봐도 셋이 갈립니다.
+- 글꼴: Pretendard 하나를 굵기로 나눕니다. 첫 화면 제목 36px 900, 목록 제목 34px 900, 장소 22px 800, 시각 17px에 숫자 폭을 맞췄습니다.
+- 손짓: 해를 감싼 120px 원만 손가락을 잡고, 나머지 풍경은 평소처럼 화면을 넘깁니다. 움직임을 줄인 기기에서는 저절로 지지 않고, 누르면 결과가 바로 나옵니다.
 - 삼성 인터넷의 어두운 화면은 CSS 색을 뒤집습니다. 배경을 SVG로 칠해 주황과 와인색이 그대로 남게 했습니다.
 
 스타일은 첫 HTML의 `<style>`에 넣어(`app/layout.tsx`), 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않습니다. 아래는 [`app/home.css`](app/home.css)에서 몇 줄을 골라 줄인 것입니다.
 
 ```css
-.today { margin: 0 -24px; }                      /* 색 칸은 화면 끝까지 */
-.today > div { padding: 34px 24px 30px; }
-.today .sea { padding-top: 64px; background: url("data:image/svg+xml,…") 0 0 / 100% 100%; color: #2a1420; }
+.fall { position: relative; height: clamp(600px, calc(100svh - 40px), 820px); margin: 0 -24px; color: #2a1420; }  /* 아래 목록이 40px 보이게 */
+.fall.dusk, body:has(.fall.dusk) header { color: #fff3dc; }                                                    /* 해가 지면 밝은 글자 */
+.fall .sun { position: absolute; width: 120px; height: 120px; border-radius: 50%; touch-action: none; cursor: grab; }
+.fall h1 { margin: 0 0 8px; font-size: 36px; font-weight: 900; line-height: 1.22; letter-spacing: -.01em; }
+.names button { flex: none; min-height: 44px; border-bottom: 3px solid transparent; font-size: 17px; font-weight: 700; }
 .today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
-.today li a { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; font-size: 22px; text-decoration: none; }
 .act a, .act button { flex: 1; min-height: 48px; border: 2px solid currentColor; border-radius: 26px; font-size: 15px; font-weight: 800; }
 @media (min-width: 900px) {
+  .fall { height: clamp(600px, 88svh, 820px); margin: 0; }
+  .fall h1 { font-size: 54px; }
   .today { display: grid; grid-template-columns: calc(var(--side) + 350px) 1fr calc(var(--side) + 330px); }
 }
 ```
 
-크기 여섯 가지에서 첫 화면, 만리포, 질문 화면을 열어 잰 값입니다. 2026년 12월 31일 Chromium으로 쟀고 실제 휴대폰에서 잰 값은 아닙니다. 하루 전 판은 실제 안드로이드 휴대폰의 Chrome과 삼성 인터넷에서도 열어 확인했습니다.
+크기 여섯 가지에서 첫 화면, 만리포, 질문 화면을 열어 잰 값입니다. 2026년 12월 31일 Chromium으로 쟀고 실제 휴대폰에서 잰 값은 아닙니다.
 
-| 화면 | 가로 넘침 | 첫 장소 아래 끝 | "달력에 담기" 아래 끝 | 장소 화면의 1년 띠 아래 끝 | 가장 낮은 버튼 | 가장 작은 글자 | 입력 글자 |
-|---|---|---|---|---|---|---|---|
-| 320×568 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
-| 360×640 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
-| 390×844 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
-| 412×915 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
-| 768×1024 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
-| 1440×900 | 0px | 264px | 514px | 419px | 42px | 13px | 16px |
+| 화면 | 가로 넘침 | 첫 화면 제목 아래 끝 | 끌어내릴 해의 가운데 | "갈래요" 버튼 아래 끝 | 장소 화면의 1년 띠 아래 끝 | 가장 낮은 버튼 | 가장 작은 글자 | 입력 글자 |
+|---|---|---|---|---|---|---|---|---|
+| 320×568 | 0px | 179px | 228px | 454px | 314px | 38px | 13px | 16px |
+| 360×640 | 0px | 179px | 228px | 454px | 314px | 38px | 13px | 16px |
+| 390×844 | 0px | 179px | 306px | 658px | 314px | 38px | 13px | 16px |
+| 412×915 | 0px | 179px | 312px | 674px | 314px | 38px | 13px | 16px |
+| 768×1024 | 0px | 179px | 312px | 674px | 314px | 38px | 13px | 16px |
+| 1440×900 | 0px | 243px | 301px | 666px | 419px | 42px | 13px | 16px |
 
-가장 좁은 320px에서도 오늘 갈 곳과 버튼 두 개가 스크롤 없이 보입니다. 입력 글자가 16px이라 iPhone에서 화면이 확대되지 않습니다.
+가장 좁은 320px에서도 질문, 해, 결과, 버튼 두 개가 스크롤 없이 보입니다. 키가 작은 휴대폰에서는 버튼이 수평선을 덮지 않게 수평선을 올립니다. 입력 글자가 16px이라 iPhone에서 화면이 확대되지 않습니다.
 
 ## 늦거나 비었거나 실패했을 때
 

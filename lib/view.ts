@@ -82,6 +82,24 @@ export function dayFrom(mmdd: string | null, now: string) {
   return null;
 }
 
+/** 0시부터 센 분을 "17:29"로 */
+export const clock = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+export const short = (name: string) => name.replace(/(해수욕장|해변)$/, "");
+
+/** 장소들을 그날 바다로 지는 곳, 기다릴 곳, 기다려도 안 되는 곳으로 나눈다. gap은 days의 첫날부터 오늘까지, min은 지금 시각(0시부터 센 분)이다. 모든 곳의 해가 지고 나면 내일(late) 것을 본다. */
+export function split<T extends { days: number[] }>(places: T[], gap: number, min: number) {
+  const late = places.every((p) => Math.abs(since(p.days, gap)[0]) < min) ? 1 : 0;
+  const list = places.map((p) => { const days = since(p.days, gap + late); return { ...p, min: days[0], next: seaRuns(days)[0]?.start as number | undefined }; });
+  return { late, sea: list.filter((p) => p.next === 0), wait: list.filter((p) => p.next).sort((a, b) => a.next! - b.next!), never: list.filter((p) => p.next === undefined) };
+}
+/** 앞으로 바다로 지는 첫날이 며칠 뒤인지. 오늘 이미 졌으면 내일부터 센다. */
+export const nextSea = (days: number[], min: number) => { const i = days.findIndex((d, i) => d > 0 && (i > 0 || d >= min)); return i < 0 ? undefined : i; };
+
+// 해가 지는 쪽의 지형만 화면으로 보낸다. 360도를 다 보내면 첫 HTML이 무거워진다.
+const WEST = 150;
+export const west = (rows: number[][]) => rows.slice(WEST, 341).map(([deg, km]) => [deg, km]);
+export const fromWest = (land: number[][]) => points(Array.from({ length: 360 }, (_, i) => [...(land[i - WEST] ?? [0, 0]), 0]));
+
 export const dateText = (day: string) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
 
 /** 장소 화면의 큰 문장. 강조할 앞부분과 나머지를 나눠 준다. */
@@ -120,4 +138,15 @@ export function ics(title: string, gone: Date, url: string, stamp = new Date()) 
   const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haegajyeo//KO", "BEGIN:VEVENT", `UID:${f(gone)}-${encodeURIComponent(title)}@haegajyeo`, `DTSTAMP:${f(stamp)}`,
     `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${title}`, `DESCRIPTION:${url}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+
+/** 그 장소의 그날이 열리는 주소 */
+export const dayUrl = (page: string, day: string) => `${page}#d=${day.slice(5).replace("-", "")}`;
+/** 한 장소의 하루를 달력 파일과 보낼 글로 */
+export function plan(name: string, day: string, time: string, page: string) {
+  const url = dayUrl(page, day), gone = new Date(`${day}T${time.padStart(5, "0")}:00+09:00`);
+  return {
+    text: `${name}, ${dateText(day)} ${time}에 해가 바다로 져요. ${url}`,
+    file: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics(`${name} 해넘이 (바다로)`, gone, url, gone))}`,
+  };
 }
