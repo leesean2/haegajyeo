@@ -15,8 +15,10 @@ section { margin-top: 40px; }
 /* 첫 화면: 오늘 갈 곳, 기다릴 곳, 기다려도 안 되는 곳 */
 .today { margin: 0 -24px; }
 .today > div { padding: 34px 24px 30px; }
-.today .sea { padding-top: 64px; background: linear-gradient(#ee8a52, #ffb95f); color: #2a1420; }
-.today .wait { background: #5e2430; }
+/* 삼성 인터넷의 어두운 화면은 CSS 배경색을 어둡게, 진한 글자를 밝게 뒤집는다. 배경은 SVG 그림으로 칠하고, 주황 위의 글자는 filter로 검게 잡는다. */
+.today .sea { padding-top: 64px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ee8a52'/%3E%3Cstop offset='1' stop-color='%23ffb95f'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; color: #2a1420; }
+.today .sea > *, body:has(.today) header a { filter: brightness(0); }
+.today .wait { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Crect width='1' height='1' fill='%235e2430'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
 .today .end { padding-top: 14px; }
 .today .sea > p { margin: 0; font-size: 15px; font-weight: 700; }
 .today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
@@ -60,7 +62,7 @@ h3 { margin: 26px 0 0; font-size: 18px; }
 .ticks { position: relative; height: 24px; margin: 10px 0 20px; font-size: 15px; font-weight: 600; }
 .ticks span { position: absolute; white-space: nowrap; }
 .year .primary { min-height: 54px; border: 0; border-radius: 27px; background: var(--ink); color: #231f47; }
-.stage { position: relative; height: clamp(480px, 88svh, 700px); background: linear-gradient(#231f47, #d65f4f 65%, #14181c); color: #fff; }
+.stage { position: relative; height: clamp(480px, 88svh, 700px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23231f47'/%3E%3Cstop offset='0.65' stop-color='%23d65f4f'/%3E%3Cstop offset='1' stop-color='%2314181c'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; color: #fff; }
 .turn { position: absolute; top: 10px; right: 16px; z-index: 3; display: flex; padding: 3px; border-radius: 24px; background: #2a2733; }
 .turn button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 20px; background: none; font-size: 13px; font-weight: 700; }
 .turn button[aria-pressed="true"] { background: #fff; color: #222; font-weight: 800; }
