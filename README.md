@@ -4,25 +4,112 @@ AI가 노을 명소라고 한 곳 가운데 오늘 해가 정말 바다로 지�
 
 https://leesean2.github.io/haegajyeo/
 
-![첫 화면](docs/screen.png)
+![휴대폰 화면 세 장. 첫 화면에서 친구에게 보내기를 누른 때, 만리포는 2월 19일부터 바다로 진다고 알려 주는 때, 그날의 수평선](docs/phone.png)
 
-| 휴대폰: 오늘 갈 곳 | 휴대폰: 장소를 눌렀을 때 |
-|---|---|
-| ![오늘 바다로 지는 곳과 기다리면 되는 곳](docs/phone-home.png) | ![만리포는 2월 19일부터 해가 바다로 진다](docs/phone-place.png) |
+일몰을 보러 해변에 가려는 사람이 출발 전에, 또는 그 자리에서 엽니다. [PC 화면](docs/screen.png)은 세 칸을 옆으로 놓습니다.
 
-## 누가 언제 여나
+## 눌러 볼 것
 
-일몰을 보러 해변에 가려는 사람이 출발 전에, 또는 그 자리에서 엽니다.
+| 누르는 것 | 화면에 나오는 결과 | 코드 |
+|---|---|---|
+| 첫 화면 그대로 | 오늘 바다로 지는 곳과 시각, 기다리면 되는 곳과 날짜, 기다려도 땅 뒤로 지는 곳 | `components/Today.tsx` |
+| 첫 화면의 "달력에 담기" | 아직 해가 지지 않은 첫 곳의 해넘이가 30분 전 알림과 함께 달력 파일로 내려받아짐 | `components/Actions.tsx`, `lib/view.ts`의 `ics` |
+| 첫 화면의 "친구에게 보내기" | 휴대폰의 보내기 창이 열림. 없는 브라우저에서는 글을 복사하고 "보낼 글을 복사했습니다"라고 알림 | `components/Actions.tsx` |
+| 장소 이름 | "2월 19일부터 해가 바다로 져요" 한 문장과 1년 띠. 띠를 밀면 그날의 수평선으로 바뀜 | `app/p/[id]/page.tsx`, `components/Scene.tsx` |
+| "휴대폰을 들고 몸 돌려 보기" | 나침반을 따라 수평선이 돌고, 해가 지는 쪽을 찾음. PC에서는 마우스로 끎 | `components/Scene.tsx` |
+| "가려는 곳 찾기", "지금 내 위치에서 보기" | 국내 산, 바닷가 이름이나 좌표, 서 있는 곳의 수평선을 그 자리에서 계산. 고른 곳은 "내 장소"로 남아 다시 열 때 나옴 | `components/Viewer.tsx` |
+| "해돋이" | 해가 뜨는 시각과 자리. 연말에는 1월 1일 첫 해를 먼저 보여 줌 | `components/Scene.tsx` |
 
-- 첫 화면은 AI가 말한 노을 명소를 셋으로 나눕니다. 오늘 바다로 지는 곳, 기다리면 바다로 지는 곳(날짜), 기다려도 땅 뒤로 지는 곳.
-- 첫 화면에서 바로 "달력에 담기"와 "친구에게 보내기"를 누릅니다. 오늘 갈 첫 곳과, 가장 먼저 바다로 지기 시작하는 곳의 날짜가 담깁니다(`components/Actions.tsx`).
-- 장소를 누르면 언제부터 언제까지 바다로 지는지 한 문장과 1년 띠로 보여 줍니다. 띠를 밀어 날을 고르면 그날의 수평선을 그립니다.
-- 해가 떠 있을 때 열면 지금 해가 있는 자리와, 거기서 지는 자리까지 내려가는 길을 함께 그립니다.
-- 휴대폰을 들고 몸을 돌리면 그 장소의 수평선이 따라 돕니다.
-- `/q/질문`, `/c/카테고리` 화면은 그 질문이나 분류에서 AI가 말한 곳만 모아, 오늘 갈 곳과 기다릴 곳을 나눕니다.
-- 그날을 달력에 담거나 같이 갈 사람에게 보냅니다. 보낸 주소를 열면 같은 곳, 같은 날이 보입니다.
-- 오를 산이나 갈 바닷가를 이름이나 좌표로 찾습니다. 고른 곳은 기기에 저장됩니다. "지금 내 위치"를 누르면 서 있는 곳의 수평선을 계산합니다.
-- "해돋이"로 바꾸면 해가 뜨는 시각과 자리를 봅니다. 연말에는 1월 1일 첫 해를 먼저 보여 줍니다. 정동진, 호미곶, 간절곶, 성산일출봉도 담았습니다.
+`/q/질문`, `/c/카테고리` 화면은 그 질문이나 분류에서 AI가 말한 곳만 모아 오늘 갈 곳과 기다릴 곳을 나눕니다. 보낸 주소를 열면 같은 곳, 같은 날이 보입니다. 다시 올 때마다 오늘 갈 곳이 바뀌고, AI가 말한 곳은 매주 화요일 새 측정으로 바뀝니다.
+
+## 쓴 GenRank.com API v2
+
+- `GET /runs`: 측정이 끝난 주
+- `GET /models`: AI 이름
+- `GET /questions/{slug}/results`: 질문별 AI 답 원문, 질문 이름, 카테고리, 장소 페이지 주소
+- `GET /categories`: 카테고리 이름
+
+`scripts/sync.ts`가 받아 노을을 말한 문장과 장소를 `data/answers.json`에 저장합니다. 매주 화요일 10시(KST)에 [GitHub Actions](.github/workflows/sync.yml)가 새 주를 받아 다시 배포합니다.
+
+화면의 장소, 질문, 카테고리에는 각각 GenRank.com 페이지 링크가 있습니다.
+
+## 실행
+
+```
+npm ci
+copy .env.example .env   # GENRANK_API_KEY 입력
+npm run sync             # AI 답 받기
+npm run horizon          # 장소를 바꿨을 때만
+npm test
+npm run build            # out/
+```
+
+## 휴대폰 화면
+
+바닷가에서 한 손으로 여는 화면이라 휴대폰을 기본으로 정하고, 900px부터 넓은 배치로 바꿉니다.
+
+- 순서: 오늘 갈 곳, 바로 할 일 두 가지, 기다릴 곳, 못 가는 곳, 자료에서 찾은 사실 순입니다. AI에게 물은 질문과 분류 목록은 접어 두었습니다.
+- 색: 오늘 갈 곳은 해 질 때의 주황(`#ee8a52`에서 `#ffb95f`), 기다릴 곳은 와인색(`#5e2430`), 못 가는 곳은 해가 진 뒤의 어두운 색(`#14181c`)입니다. 색만 봐도 셋이 갈립니다.
+- 글꼴: Pretendard 하나를 굵기로 나눕니다. 제목 34px 900, 장소 22px 800, 시각 17px에 숫자 폭을 맞췄습니다.
+- 삼성 인터넷의 어두운 화면은 CSS 색을 뒤집습니다. 배경을 SVG로 칠해 주황과 와인색이 그대로 남게 했습니다.
+
+스타일은 첫 HTML의 `<style>`에 넣어(`app/layout.tsx`), 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않습니다. 아래는 [`app/home.css`](app/home.css)에서 몇 줄을 골라 줄인 것입니다.
+
+```css
+.today { margin: 0 -24px; }                      /* 색 칸은 화면 끝까지 */
+.today > div { padding: 34px 24px 30px; }
+.today .sea { padding-top: 64px; background: url("data:image/svg+xml,…") 0 0 / 100% 100%; color: #2a1420; }
+.today h1, .today h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.01em; }
+.today li a { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; font-size: 22px; text-decoration: none; }
+.act a, .act button { flex: 1; min-height: 48px; border: 2px solid currentColor; border-radius: 26px; font-size: 15px; font-weight: 800; }
+@media (min-width: 900px) {
+  .today { display: grid; grid-template-columns: calc(var(--side) + 350px) 1fr calc(var(--side) + 330px); }
+}
+```
+
+크기 여섯 가지에서 첫 화면, 만리포, 질문 화면을 열어 잰 값입니다. 2026년 12월 31일 Chromium으로 쟀고 실제 휴대폰에서 잰 값은 아닙니다. 하루 전 판은 실제 안드로이드 휴대폰의 Chrome과 삼성 인터넷에서도 열어 확인했습니다.
+
+| 화면 | 가로 넘침 | 첫 장소 아래 끝 | "달력에 담기" 아래 끝 | 장소 화면의 1년 띠 아래 끝 | 가장 낮은 버튼 | 가장 작은 글자 | 입력 글자 |
+|---|---|---|---|---|---|---|---|
+| 320×568 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
+| 360×640 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
+| 390×844 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
+| 412×915 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
+| 768×1024 | 0px | 242px | 492px | 314px | 38px | 13px | 16px |
+| 1440×900 | 0px | 264px | 514px | 419px | 42px | 13px | 16px |
+
+가장 좁은 320px에서도 오늘 갈 곳과 버튼 두 개가 스크롤 없이 보입니다. 입력 글자가 16px이라 iPhone에서 화면이 확대되지 않습니다.
+
+## 늦거나 비었거나 실패했을 때
+
+![첫 화면의 장소 찾기. 찾는 이름이 없을 때, 검색 답이 늦을 때, 높이 자료를 받지 못했을 때](docs/states.png)
+
+| 언제 | 화면에 나오는 말 | 코드 |
+|---|---|---|
+| 찾는 이름이 없음 | 찾지 못했습니다. 봉우리 이름이나 "37.65, 126.97" 같은 좌표로 적어 보세요. | `components/Viewer.tsx` |
+| 장소 검색이 6초 넘게 걸림 | 검색 답이 늦게 오고 있습니다. 조금만 기다려 주세요. | `components/Viewer.tsx` |
+| 장소 검색 실패 | 장소 검색이 되지 않습니다. 잠시 뒤 다시 눌러 주세요. | `components/Viewer.tsx` |
+| 높이 자료가 6초 넘게 걸림 | 높이 자료가 늦게 오고 있습니다. 조금만 기다려 주세요. | `components/Viewer.tsx` |
+| 높이 자료를 받지 못함 | 높이 자료를 받지 못했습니다. 연결을 확인하고 다시 눌러 주세요. | `components/Viewer.tsx` |
+| 나침반을 쓸 수 없음 | 이 기기에서는 나침반을 읽지 못했습니다. 그림을 옆으로 밀어 보세요. | `components/Scene.tsx` |
+| 위치 권한이 없음 | 위치를 받지 못했습니다. 위치 권한을 확인해 주세요. | `components/Viewer.tsx` |
+| GenRank.com에서 이번 주 답을 받지 못함 | (날짜)에 AI 답을 새로 받지 못해 지난 자료를 보여 줍니다. | `scripts/sync.ts`, `app/layout.tsx` |
+| 오늘 바다로 지는 곳이 없음 | 오늘은 한 곳도 없습니다. | `components/Today.tsx` |
+| 이 장소를 말한 답이 없음 | 받아 둔 주에는 이곳의 노을을 말한 답이 없습니다. | `app/p/[id]/page.tsx` |
+
+[`components/Viewer.tsx`](components/Viewer.tsx)의 장소 찾기에서 핵심만 줄여 옮긴 것입니다. 말은 [`lib/notices.ts`](lib/notices.ts)에 있고, 화면에서는 `<p role="status">`에 나와 화면 낭독기도 읽습니다.
+
+```tsx
+setResults([]); setFindNote(SEARCHING);                                                   // 장소를 찾는 중입니다.
+const slow = setTimeout(() => mine === asked.current && setFindNote(SEARCH_SLOW), 6000);  // 6초: 늦게 오고 있습니다
+try {
+  const res = await fetch(searchUrl(text), { signal: AbortSignal.timeout(15_000) });      // 15초: 그만 기다림
+  if (!res.ok) throw new Error(String(res.status));
+  setFindNote(list.length ? "" : SEARCH_EMPTY);                                           // 찾지 못했습니다
+} catch {
+  if (mine === asked.current) setFindNote(SEARCH_FAILED);                                 // 검색이 되지 않습니다
+} finally { clearTimeout(slow); }
+```
 
 ## 자료에서 찾은 것
 
@@ -44,52 +131,9 @@ AI 답마다 GenRank.com의 측정 주가 있어, 그 주 7일의 해넘이를 �
 
 AI 문장과 지형 계산을 견주어야만 보이는 사실이라, 첫 화면의 순서와 문장을 모두 이 계산에서 만듭니다. 자료가 바뀌면 문장도 바뀝니다.
 
-## 쓴 GenRank.com API v2
-
-- `GET /runs`: 측정이 끝난 주
-- `GET /models`: AI 이름
-- `GET /questions/{slug}/results`: 질문별 AI 답 원문, 질문 이름, 카테고리, 장소 페이지 주소
-- `GET /categories`: 카테고리 이름
-
-`scripts/sync.ts`가 받아 노을을 말한 문장과 장소를 `data/answers.json`에 저장합니다. 매주 화요일 10시(KST)에 [GitHub Actions](.github/workflows/sync.yml)가 새 주를 받아 다시 배포합니다.
-
-화면의 장소, 질문, 카테고리에는 각각 GenRank.com 페이지 링크가 있습니다.
-
-## 늦거나 비었을 때
-
-화면에 나오는 안내 말은 `lib/notices.ts`에 모았습니다.
-
-| 언제 | 화면에 나오는 말 | 코드 |
-|---|---|---|
-| 이번 주 AI 답을 받지 못함 | 날짜와 함께 "지난 자료를 보여 줍니다" | `scripts/sync.ts`, `app/layout.tsx` |
-| 오늘 바다로 지는 곳이 없음 | "오늘은 한 곳도 없습니다" | `components/Today.tsx` |
-| 이 장소를 말한 답이 없음 | "이곳의 노을을 말한 답이 없습니다" | `app/p/[id]/page.tsx` |
-| 높이 자료가 6초 넘게 걸림 | "늦게 오고 있습니다. 조금만 기다려 주세요" | `components/Viewer.tsx` |
-| 장소 검색이 6초 넘게 걸림 | "검색 답이 늦게 오고 있습니다" | `components/Viewer.tsx` |
-| 높이 자료, 장소 검색 실패 | 까닭과 다시 누르라는 안내 | `components/Viewer.tsx` |
-| 찾는 이름이 없음 | 좌표로 적는 방법 | `components/Viewer.tsx` |
-| 나침반, 위치를 쓸 수 없음 | 손가락으로 미는 방법, 권한 안내 | `components/Scene.tsx`, `components/Viewer.tsx` |
-
-## 휴대폰과 PC 화면
-
-- 첫 화면의 세 칸은 주황, 와인색, 어두운 색으로 나뉩니다. 휴대폰에서는 위아래로, 900px부터는 옆으로 나란히 놓입니다(`app/home.css`).
-- 320px부터 1440px까지 가로로 넘치지 않게 했고, 누르는 곳은 손가락 크기에 맞췄습니다.
-- 나침반이 없는 PC에서는 "몸 돌려 보기" 대신 마우스로 수평선을 끕니다(`components/Scene.tsx`).
-
 ## 계산
 
 - 해의 위치: `lib/sun.ts` (NOAA 근사식)
 - 지평선: `lib/terrain.ts`. 사방 360도를 1도씩, 60km까지 높이를 읽고 지구 곡률과 대기 굴절을 뺍니다. 높이는 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)(Mapzen, AWS).
 - 장소 좌표: © OpenStreetMap 기여자
 - 한계: 작은 바위, 건물, 나무, 구름은 반영되지 않습니다.
-
-## 실행
-
-```
-npm ci
-copy .env.example .env   # GENRANK_API_KEY 입력
-npm run sync             # AI 답 받기
-npm run horizon          # 장소를 바꿨을 때만
-npm test
-npm run build            # out/
-```

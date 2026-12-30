@@ -1,8 +1,7 @@
+import { readFileSync } from "node:fs";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import "./globals.css";
-import "./home.css";
 import { answers, shareImage, SITE } from "../lib/data.ts";
 
 export const metadata: Metadata = {
@@ -14,15 +13,19 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#14181c" };
 
+// 글꼴 목록을 뺀 화면 스타일은 첫 HTML에 넣는다. 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않고 바로 그린다.
+const css = ["globals", "home"].map((name) => readFileSync(`app/${name}.css`, "utf8")).join("");
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      {process.env.NODE_ENV === "production" && (
-        <head>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        {process.env.NODE_ENV === "production" && <>
           <meta httpEquiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://s3.amazonaws.com https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
           <meta name="referrer" content="strict-origin-when-cross-origin" />
-        </head>
-      )}
+        </>}
+      </head>
       <body>
         <header><Link prefetch={false} href="/">해가 저기서 뜨고 져요</Link></header>
         {answers.failed && <p className="warn">{answers.failed}에 AI 답을 새로 받지 못해 지난 자료를 보여 줍니다.</p>}
