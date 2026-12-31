@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await find(params);
   return {
     title: `${t.name}: AI가 말한 노을 명소, 오늘 해는 어디로 질까`,
-    description: `${t.name} 질문에 AI가 노을 명소로 ${tally(t.claims.map((c) => c.sea))}`,
+    description: `${t.name} 질문에 AI가 노을 명소로 ${tally(t.claims.map((c) => c.sea))} 고른 곳만 센 숫자입니다.`,
     alternates: { canonical: `/c/${t.key}/` },
     openGraph: shareImage(`c-${t.key}`),
   };
@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
   const places = ranked().filter((p) => t.claims.some((c) => c.place === p.id));
   return (
     <>
-      <Today date={answers.at} places={places.map(item)} lead={`${t.name} 질문에 AI가 노을 명소로 말한 ${places.length}곳 중`} source={<Source question={t.questions[0]} etc={t.questions.length > 1} />}>
+      <Today date={answers.at} places={places.map(item)} lead={`${t.name} 질문에 AI가 노을 명소로 말한 곳에서 고른 ${places.length}곳 중`} source={<Source question={t.questions[0]} etc={t.questions.length > 1} />}>
         <p className="finding">AI가 노을 명소로 {tally(t.claims.map((c) => c.sea))}</p>
         <p className="meta links">GenRank.com에서 보기<br /><a href={categoryUrl(t.key)}>{t.name}</a>{t.questions.map((q) => <a key={q.slug} href={questionUrl(q.slug)}>질문 “{q.text}”</a>)}</p>
       </Today>

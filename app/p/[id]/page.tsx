@@ -28,7 +28,7 @@ export default async function Page({ params }: Props) {
     <>
       <Viewer key={p.id} spot={{ ...p, rows: rows(p.id) }} date={answers.at} />
       <section>
-        <h2>{p.rise ? "해돋이 명소" : `AI가 노을 명소로 말한 ${places.length}곳`}</h2>
+        <h2>{p.rise ? "해돋이 명소" : `AI가 노을 명소로 말한 곳에서 고른 ${places.length}곳`}</h2>
         <p className="chips">{others.map((x) => <Link key={x.id} prefetch={false} href={`/p/${x.id}`} aria-current={x.id === p.id ? "page" : undefined}>{x.name.replace(/(해수욕장|해변)$/, "")}</Link>)}</p>
       </section>
       {!p.rise && <section>

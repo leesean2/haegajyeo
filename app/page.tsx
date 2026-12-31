@@ -33,11 +33,11 @@ export default function Home() {
   return (
     <>
       <Fall date={answers.at} places={list} source={<Source question={asked[0]} etc />} />
-      <Today title="h2" date={answers.at} places={list} lead={`AI가 노을 명소로 말한 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
+      <Today title="h2" date={answers.at} places={list} lead={`AI가 노을 명소로 말한 곳에서 고른 ${ranked().length}곳 중`} source={<Source question={asked[0]} etc />}>
         <Finding />
         {week.length > 0 && <>
           <details>
-          <summary>이번 주 AI가 노을 명소로 말한 곳 {week.length}건 ({week[0].w} 주 측정)</summary>
+          <summary>이번 주 AI가 이 {list.length}곳을 노을 명소로 말한 {week.length}건 ({week[0].w} 주 측정)</summary>
           <p className="meta">{week[0].w} 주 측정. {tally(week.map((c) => c.sea))}</p>
           <ul className="heard">
             {week.map((c, i) => { const p = all.find((x) => x.id === c.place)!; return (

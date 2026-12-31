@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
   const p = all.find((x) => x.id === id), q = asked.find((x) => `q-${x.slug}` === id), t = topics.find((x) => `c-${x.key}` === id), spot = p ?? all[0];
   const font = await readFile(join(process.cwd(), "node_modules/pretendard/dist/public/static/Pretendard-Bold.otf"));
   const [title, text] = p ? [p.name, seaText(daysOf(p), p.rise)]
-    : [q ? `“${q.text}”` : t ? t.name : "해가 저기서 뜨고 져요", `AI가 노을 명소로 ${tally((q ?? t ?? { claims }).claims.map((c) => c.sea))}`];
+    : [`${q ? `“${q.text}”` : t ? t.name : "해가 저기서 뜨고 져요"} (고른 곳만 셈)`, `AI가 노을 명소로 ${tally((q ?? t ?? { claims }).claims.map((c) => c.sea))}`];
   // 그 장소의 실제 지평선(해넘이는 방위 225~315도, 해돋이는 75~165도)과 자료를 받은 날 해가 닿는 자리를 그린다.
   const from = spot.rise ? 75 : 225, line = profile(spot.id).slice(from, from + 91);
   const x = (((spot.rise ? morning : evening)(answers.at, spot.lat, spot.lon, profile(spot.id)).az - from) / 91) * 1200;
