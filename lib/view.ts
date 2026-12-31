@@ -119,6 +119,10 @@ export function headline(days: number[], first: string, rise = false): [string, 
   return [`${dateText(addDays(first, start))}${end - start >= 6 ? "부터" : ""}`, sea];
 }
 
+/** 첫 화면의 "언제부터 바다로" 한 줄. headline처럼, 일주일이 안 이어지면 "부터"라고 하지 않는다. ahead는 days에서 며칠 뒤인지다. */
+export const seaFrom = (days: number[], ahead: number, when: string) =>
+  `${when}${(seaRuns(days.slice(ahead))[0]?.end ?? 0) >= 6 ? "부터는" : when === "내일" ? "은" : "에는"} 바다로 집니다.`;
+
 export const seaText = (days: number[], rise = false) => {
   const n = days.filter((d) => d > 0).length, sea = rise ? "바다에서 뜹니다" : "바다로 집니다";
   return n === days.length ? `앞으로 1년 내내 해가 ${sea}.` : n ? `앞으로 1년 중 ${n}일은 해가 ${sea}.` : `앞으로 1년 동안 해가 ${rise ? "바다에서 뜨는" : "바다로 지는"} 날이 없습니다.`;
@@ -142,9 +146,11 @@ export const finding = (full: number, total: number) =>
 
 /** 하루 일정 하나짜리 .ics. 지거나 뜨기 30분 전에 시작한다. */
 export function ics(title: string, gone: Date, url: string, stamp = new Date()) {
+  // 받은 링크의 장소 이름이 줄바꿈으로 달력 항목을 끼워 넣지 못하게 한다
+  const t = (s: string) => s.replace(/[\r\n]+/g, " ").replace(/[\\;,]/g, "\\$&");
   const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haegajyeo//KO", "BEGIN:VEVENT", `UID:${f(gone)}-${encodeURIComponent(title)}@haegajyeo`, `DTSTAMP:${f(stamp)}`,
-    `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${title}`, `DESCRIPTION:${url}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    `DTSTART:${f(new Date(gone.getTime() - 30 * 60_000))}`, `DTEND:${f(gone)}`, `SUMMARY:${t(title)}`, `DESCRIPTION:${t(url)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${t(title)}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 
 /** 그 장소의 그날이 열리는 주소 */

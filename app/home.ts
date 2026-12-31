@@ -26,6 +26,9 @@ body:has(.fall.dusk) header a { filter: none; }
 .names button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 17px; font-weight: 700; opacity: .75; }
 .names button[aria-pressed="true"] { border-color: #ffb95f; font-weight: 900; opacity: 1; }
 .fall .source { margin: 4px 0 0; font-size: 13px; }
+/* 갱신 실패 안내가 있으면 머리글을 안내 위에 따로 둔다. 겹치면 둘 다 읽을 수 없다. */
+body:has(.warn) header { position: static; color: var(--ink); }
+body:has(.warn) header a { filter: none; }
 /* 그 아래 세 칸. 휴대폰이 기본이라 세 칸을 위에서 아래로 놓고, 900px부터 옆으로 나란히 놓는다. 글자 34px 제목, 22px 장소, 누르는 곳은 34px 이상이다. */
 .today { margin: 0 -24px; }
 .today > div { padding: 34px 24px 30px; }

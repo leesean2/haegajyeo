@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { share } from "./Actions.tsx";
 import { useNow } from "./Today.tsx";
 import { hm, position } from "../lib/sun.ts";
-import { addDays, at, clock, dateText, daysBetween, dayUrl, DUSK, evening, fromWest, nextSea, plan, short, since, split } from "../lib/view.ts";
+import { addDays, at, clock, dateText, daysBetween, dayUrl, DUSK, evening, fromWest, nextSea, plan, seaFrom, short, since, split } from "../lib/view.ts";
 
 type Spot = { id: string; name: string; days: number[]; url: string; page: string; lat: number; lon: number; count: number; land: number[][] };
 
@@ -161,7 +161,7 @@ export default function Fall({ date, places, source }: { date: string; places: S
         {to && <p className="going"><a href={dayUrl(to.page, going!.day)}><b>{short(to.name)}</b> 가는 날 <span>{left ? `${left}일 남음` : `오늘 ${clock(Math.abs(since(to.days, gap)[0]))}`}</span></a><button className="drop" aria-label={`${short(to.name)} 가는 날 지우기`} onClick={drop}>×</button></p>}
         <p><a href={spot.url}>AI가 노을 명소로 {spot.count}번 말한 곳</a></p>
         <h1 ref={title} tabIndex={-1} aria-live="polite">{!done ? <>{name}, {word} 해가<br />바다로 질까요?</> : late ? <>{name}, 내일은<br />{far ? "땅 뒤로" : "바다로"} 져요</> : <>{name}, 해가<br />{far ? "땅 뒤로" : "바다로"} 졌어요</>}</h1>
-        {!done ? <p>AI가 말한 노을 명소를 지형으로 확인해요</p> : <p>{far ? <>{far}km 앞 땅에 가립니다.<br />{ahead === undefined ? "일 년 내내 그렇습니다." : `${when}부터는 바다로 집니다.`}</> : `${word} ${clock(Math.abs(since(spot.days, gap + late)[0]))}, 앞을 가리는 땅이 없습니다.`}</p>}
+        {!done ? <p>AI가 말한 노을 명소를 지형으로 확인해요</p> : <p>{far ? <>{far}km 앞 땅에 가립니다.<br />{ahead === undefined ? "일 년 내내 그렇습니다." : seaFrom(since(spot.days, gap), ahead, when)}</> : `${word} ${clock(Math.abs(since(spot.days, gap + late)[0]))}, 앞을 가리는 땅이 없습니다.`}</p>}
       </div>
       <div className="low" ref={low}>
         <div className={`act${done ? "" : " later"}`}>

@@ -25,6 +25,7 @@ export default function Today({ date, places, lead, source, title: Title = "h1",
   const now = useNow(date);
   const gap = daysBetween(date, now.day);
   const { late, sea, wait, never } = split(places, gap, now.min);
+  const next = sea.find((p) => late || p.min >= now.min);
   const row = (p: Item, text: string) => <li key={p.id}><Link prefetch={false} href={`/p/${p.id}`}><b>{short(p.name)}</b><span>{text}</span></Link><a className="gr" href={p.url} aria-label={`GenRank.com의 ${p.name}`}>GenRank</a></li>;
   // 그날 해가 지는 시각까지 알아야 달력에 담는다. ahead는 date에서 며칠 뒤인지다.
   const act = (p: Item, ahead: number) => <Actions name={short(p.name)} day={addDays(date, ahead)} time={clock(Math.abs(since(p.days, ahead)[0]))} page={p.page} />;
@@ -34,7 +35,7 @@ export default function Today({ date, places, lead, source, title: Title = "h1",
         <p>{lead}</p>
         <Title>{late ? "내일" : "오늘"} 바다로<br />지는 곳</Title>
         {sea.length ? <ul>{sea.map((p) => row(p, clock(p.min)))}</ul> : <p>{late ? "내일" : "오늘"}은 한 곳도 없습니다.</p>}
-        {sea.length > 0 && act(sea.find((p) => late || p.min >= now.min) ?? sea[0], gap + late)}
+        {next && act(next, gap + late)}
         <p className="source">{source}</p>
       </div>
       {wait.length > 0 && <div className="wait">

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ease, heading, hm, sunset, trueNorth, appear, vanish } from "../lib/sun.ts";
 import { AZ, horizon, kind } from "../lib/terrain.ts";
 import { readFileSync } from "node:fs";
-import { addDays, at, clock, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, nextRise, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally, fromWest, nextSea, plan, split, west } from "../lib/view.ts";
+import { addDays, at, clock, dayFrom, evening, finding, frame, headline, ics, inKorea, morning, newYearDay, nextRise, points, seaRuns, seaText, since, upcoming, year, seaInWeek, seaLabel, tally, fromWest, nextSea, plan, split, west, seaFrom } from "../lib/view.ts";
 import { about, quote, seasonal, SUNSET } from "../lib/claims.ts";
 import { coords, found, fromHash, toHash } from "../lib/find.ts";
 
@@ -260,4 +260,17 @@ test("달력 파일과 보낼 글에 고른 날이 담긴다", () => {
   const p = plan("만리포", "2027-02-19", "18:20", "https://x/p/mallipo/");
   assert.equal(p.text, "만리포, 2월 19일 18:20에 해가 바다로 져요. https://x/p/mallipo/#d=0219");
   assert.match(decodeURIComponent(p.file), /DTSTART:20270219T085000Z/);
+});
+
+test("받은 링크의 장소 이름이 달력 파일에 항목을 끼워 넣지 못한다", () => {
+  const f = fromHash("#at=37.5,126.9,0," + encodeURIComponent("a\r\nURL:http://x.y;,"))!;
+  const lines = ics(`${f.name} 해넘이`, new Date("2027-01-01T08:00:00Z"), "u").split("\r\n");
+  assert.ok(!lines.some((l) => l.startsWith("URL:")));
+  assert.ok(lines.includes("SUMMARY:a URL:http://x.y\\;\\, 해넘이"));
+});
+
+test("바다로 지는 날이 일주일이 안 이어지면 부터라고 하지 않는다", () => {
+  assert.equal(seaFrom([-1, 1, 1, -1], 1, "내일"), "내일은 바다로 집니다.");
+  assert.equal(seaFrom([-1, -1, 1, -1], 2, "3월 10일"), "3월 10일에는 바다로 집니다.");
+  assert.equal(seaFrom([-1, ...Array(7).fill(1)], 1, "내일"), "내일부터는 바다로 집니다.");
 });
