@@ -53,7 +53,7 @@ export default function Fall({ date, places, source }: { date: string; places: S
     const Y = (alt: number, when = t) => base - alt * zoom(high, close, when);
 
     function measure() {
-      const r = devicePixelRatio || 1, text = title.current!.getBoundingClientRect().bottom - c.getBoundingClientRect().top;
+      const r = devicePixelRatio || 1, text = (title.current!.nextElementSibling ?? title.current!).getBoundingClientRect().bottom - c.getBoundingClientRect().top;
       w = c.clientWidth; h = c.clientHeight; c.width = Math.round(w * r); c.height = Math.round(h * r); x.setTransform(r, 0, 0, r, 0, 0);
       // 키가 작은 휴대폰에서는 버튼이 수평선을 덮지 않게 수평선을 올린다
       base = Math.round(Math.min(h * 0.655, low.current!.offsetTop - 44)); side = w < 900 ? 70 : w * 0.2; rest = w < 900 ? w - 95 : w * 0.68;
@@ -161,7 +161,7 @@ export default function Fall({ date, places, source }: { date: string; places: S
         {to && <p className="going"><a href={dayUrl(to.page, going!.day)}><b>{short(to.name)}</b> 가는 날 <span>{left ? `${left}일 남음` : `오늘 ${clock(Math.abs(since(to.days, gap)[0]))}`}</span></a><button className="drop" aria-label={`${short(to.name)} 가는 날 지우기`} onClick={drop}>×</button></p>}
         <p><a href={spot.url}>AI가 노을 명소로 {spot.count}번 말한 곳</a></p>
         <h1 ref={title} tabIndex={-1} aria-live="polite">{!done ? <>{name}, {word} 해가<br />바다로 질까요?</> : late ? <>{name}, 내일은<br />{far ? "땅 뒤로" : "바다로"} 져요</> : <>{name}, 해가<br />{far ? "땅 뒤로" : "바다로"} 졌어요</>}</h1>
-        {done && <p>{far ? <>{far}km 앞 땅에 가립니다.<br />{ahead === undefined ? "일 년 내내 그렇습니다." : `${when}부터는 바다로 집니다.`}</> : `${word} ${clock(Math.abs(since(spot.days, gap + late)[0]))}, 앞을 가리는 땅이 없습니다.`}</p>}
+        {!done ? <p>AI가 말한 노을 명소를 지형으로 확인해요</p> : <p>{far ? <>{far}km 앞 땅에 가립니다.<br />{ahead === undefined ? "일 년 내내 그렇습니다." : `${when}부터는 바다로 집니다.`}</> : `${word} ${clock(Math.abs(since(spot.days, gap + late)[0]))}, 앞을 가리는 땅이 없습니다.`}</p>}
       </div>
       <div className="low" ref={low}>
         <div className={`act${done ? "" : " later"}`}>
