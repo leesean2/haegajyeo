@@ -44,7 +44,8 @@ for (const w of weeks) for (const q of QUESTIONS) {
     if (!lines.length) continue;
     mentioned++;
     if (lines.some(seasonal)) turning++;
-    for (const p of places) {
+    // GenRank.com 페이지가 없는 곳은 링크를 달 수 없어 싣지 않는다
+    for (const p of places.filter((p) => p.page)) {
       const line = lines.find((l) => about(l, p, places));
       if (line) claims.push({ place: p.id, q, w, m: names[x.model_id], line: quote(line) });
     }

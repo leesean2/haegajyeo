@@ -27,6 +27,9 @@ jobs:
         continue-on-error: true # 받지 못한 날도 자료에 적어 화면에서 알린다
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      # 새로 받은 자료가 화면을 깨뜨리면 배포하지 않는다
+      - run: npm test
+        if: github.event_name != 'push'
       - run: npm run build
       # 쓰기 권한이 있는 토큰은 이 단계에만 넘긴다.
       - if: github.event_name != 'push'
