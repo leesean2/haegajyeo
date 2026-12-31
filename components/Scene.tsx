@@ -86,7 +86,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
   const [lead, rest] = headline(days, now, rise);
   const goal = !pick && run?.start ? addDays(now, run.start) : day; // 날을 고르기 전에는 다음에 바다로 지는 날을 권한다
   // 좁은 화면에서 겹치지 않게, 가까이 붙은 날짜는 앞의 것만 적는다
-  const marks = !run ? [0] : [...(run.start >= 45 ? [0] : []), run.start, ...(run.end < 364 && run.end - run.start >= 75 ? [run.end] : [])];
+  const marks = !run ? [0] : [...(run.start >= 45 ? [0] : []), run.start, ...(run.end < 364 && run.end - run.start >= 110 ? [run.end] : [])];
 
   useEffect(() => {
     const c = canvas.current!, x = fit(c), w = c.clientWidth, h = c.clientHeight;
@@ -237,7 +237,7 @@ export default function Scene({ spot, date, title: Title = "h1", children }: { s
             onChange={(ev) => { setPick(addDays(now, +ev.target.value)); setLook(null); }}
             onPointerDown={() => { before.current = pick; }} onPointerCancel={() => setPick(before.current)} />
         </div>
-        <p className="ticks" aria-hidden="true">{marks.map((i) => <span key={i} style={{ left: `${i / 3.64}%`, transform: `translateX(-${i / 3.64}%)` }}>{i ? dateText(addDays(now, i)) : "오늘"}</span>)}</p>
+        <p className="ticks" aria-hidden="true">{marks.map((i) => <span key={i} style={{ left: `${i / 3.64}%`, transform: `translateX(-${i < 90 ? 0 : i / 3.64}%)` }}>{i ? dateText(addDays(now, i)) : "오늘"}</span>)}</p>
         <button className="primary" onClick={() => { setPick(goal); setLook(null); stage.current!.scrollIntoView(); }}><span>{say(goal)} 수평선 보기</span></button>
       </div>
       <div className="stage" ref={stage}>
