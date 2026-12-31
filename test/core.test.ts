@@ -103,6 +103,7 @@ test("AI 문장에서 노을을 찾고 링크를 지운다", () => {
   assert.ok(!SUNSET.test("마음이 편안해지는 곳") && !SUNSET.test("혼잡해질 수 있어요") && SUNSET.test("해질녘") && SUNSET.test("섬 너머로 해지는 모습"));
   assert.equal(quote("- **꽃지** 낙조 ([a.com](https://a.com/x))[3]"), "꽃지 낙조");
   assert.equal(quote("꽃지 낙조예요. [1, 6]"), "꽃지 낙조예요.");
+  assert.equal(quote("협재해수욕장 , 만리포 [2] . 1.5km"), "협재해수욕장, 만리포. 1.5km");
 });
 
 test("철마다 해 지는 방향이 다르다고 알려 주는 문장만 센다", () => {

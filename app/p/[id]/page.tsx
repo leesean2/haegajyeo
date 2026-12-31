@@ -35,7 +35,11 @@ export default async function Page({ params }: Props) {
         <h2>AI가 말한 {p.name}의 노을</h2>
         {claims.length > 0 && <p className="finding">AI가 노을 명소로 {tally(claims.map((c) => c.sea))}</p>}
         <p className="meta links">{claims.length > 8 && `문장 ${claims.length}개 중 최근 8개입니다. `}{p.page && <a href={placeUrl(p.page)}>GenRank.com에서 {p.name} 보기</a>}</p>
-        <Talk claims={claims.slice(0, 8)} />
+        <Talk claims={claims.slice(0, 3)} />
+        {claims.length > 3 && <details>
+          <summary>AI 답 {Math.min(claims.length, 8) - 3}개 더 보기</summary>
+          <Talk claims={claims.slice(3, 8)} />
+        </details>}
         {!claims.length && <p className="meta">받아 둔 주에는 이곳의 노을을 말한 답이 없습니다.</p>}
       </section>}
     </>
