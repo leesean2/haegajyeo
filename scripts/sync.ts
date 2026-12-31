@@ -23,8 +23,9 @@ type Result = { question: { text: string; categories: string[] }; entities: { sl
 const places: Place[] = JSON.parse(await readFile("data/places.json", "utf8"));
 const { runs } = await get<{ runs: { week_start: string; status: string }[] }>("/runs", { weeks: "8" });
 const weeks = [...new Set(runs.filter((r) => r.status === "completed").map((r) => r.week_start))].sort().reverse().slice(0, 6);
-const { models } = await get<{ models: { model_id: string; name: string }[] }>("/models");
-const names = Object.fromEntries(models.map((m) => [m.model_id, m.name]));
+type Model = { model_id: string; name: string };
+const { models, retired } = await get<{ models: Model[]; retired?: Model[] }>("/models");
+const names = Object.fromEntries([...models, ...(retired ?? [])].map((m) => [m.model_id, m.name]));
 
 const { categories } = await get<{ categories: { key: string; name_ko: string }[] }>("/categories");
 
