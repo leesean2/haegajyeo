@@ -1,3 +1,5 @@
+// 화면 스타일(CSS). app/layout.tsx가 첫 HTML의 <style>에 넣는다.
+export default `
 html { scroll-behavior: smooth; }
 :root { color-scheme: dark; --bg: #14181c; --ink: #f3ead8; --sub: #b0a693; --line: #333a40; --sun: #f0914a; }
 * { box-sizing: border-box; }
@@ -130,3 +132,4 @@ footer { margin-top: 48px; padding-bottom: 32px; }
   .rows, .talk { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+`;

@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { answers, shareImage, SITE } from "../lib/data.ts";
+import globals from "./globals.ts";
+import home from "./home.ts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#14181c" };
 
 // 글꼴 목록을 뺀 화면 스타일은 첫 HTML에 넣는다. 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않고 바로 그린다.
-const css = ["globals", "home"].map((name) => readFileSync(`app/${name}.css`, "utf8")).join("");
+const css = globals + home;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

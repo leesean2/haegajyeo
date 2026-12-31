@@ -58,7 +58,7 @@ npm run build            # out/
 - 손짓: 해를 감싼 120px 원만 손가락을 잡고, 나머지 풍경은 평소처럼 화면을 넘깁니다. 움직임을 줄인 기기에서는 저절로 지지 않고, 누르면 결과가 바로 나옵니다.
 - 삼성 인터넷의 어두운 화면은 CSS 색을 뒤집습니다. 배경을 SVG로 칠해 주황과 와인색이 그대로 남게 했습니다.
 
-스타일은 첫 HTML의 `<style>`에 넣어(`app/layout.tsx`), 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않습니다. 아래는 [`app/home.css`](app/home.css)에서 몇 줄을 골라 줄인 것입니다.
+스타일은 첫 HTML의 `<style>`에 넣어(`app/layout.tsx`), 통신이 느린 바닷가에서도 스타일 파일을 기다리지 않습니다. 아래는 [`app/home.ts`](app/home.ts)에서 몇 줄을 골라 줄인 것입니다.
 
 ```css
 .fall { position: relative; height: clamp(600px, calc(100svh - 40px), 820px); margin: 0 -24px; color: #2a1420; }  /* 아래 목록이 40px 보이게 */

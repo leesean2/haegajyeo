@@ -1,3 +1,5 @@
+// 화면 스타일(CSS). app/layout.tsx가 첫 HTML의 <style>에 넣는다.
+export default `
 /* 첫 화면 맨 위: 해를 끌어내리는 풍경. 휴대폰 한 화면을 채우되, 아래 목록이 조금 보이게 40px를 남긴다. 낮에는 진한 글자, 해가 지면(.dusk) 밝은 글자다. */
 .fall { position: relative; height: clamp(600px, calc(100svh - 40px), 820px); margin: 0 -24px; overflow: hidden; color: #2a1420; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f0a860'/%3E%3Cstop offset='0.65' stop-color='%23ffe3ad'/%3E%3Cstop offset='0.66' stop-color='%23c08a62'/%3E%3Cstop offset='1' stop-color='%235a3a34'/%3E%3C/linearGradient%3E%3Crect width='1' height='1' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
 .fall.dusk, body:has(.fall.dusk) header { color: #fff3dc; }
@@ -83,3 +85,4 @@ section > details > summary { margin-top: 0; }
   .finding { font-size: 24px; }
   .heard { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
 }
+`;
