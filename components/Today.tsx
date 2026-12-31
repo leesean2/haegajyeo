@@ -10,7 +10,13 @@ type Item = { id: string; name: string; days: number[]; url: string; page: strin
 /** 화면을 연 날과 시각(KST 0시부터 센 분). 서버가 만든 HTML에는 자료를 받은 날이 들어 있다. */
 export function useNow(date: string) {
   const [now, setNow] = useState({ day: date, min: 0 });
-  useEffect(() => { const t = new Date(Date.now() + 9 * 36e5); setNow({ day: today(), min: t.getUTCHours() * 60 + t.getUTCMinutes() }); }, []);
+  useEffect(() => {
+    const read = () => { const t = new Date(Date.now() + 9 * 36e5); setNow({ day: today(), min: t.getUTCHours() * 60 + t.getUTCMinutes() }); };
+    read();
+    // 휴대폰에서 열어 둔 탭을 다음 날 다시 보면 날이 바뀌어 있다
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, []);
   return now;
 }
 

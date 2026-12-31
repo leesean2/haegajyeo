@@ -42,7 +42,7 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
   async function compute(name: string, lat: number, lon: number, picked?: Found) {
     const mine = ++asked.current;
     setFindNote(HEIGHT_LOADING);
-    const slow = setTimeout(() => setFindNote(HEIGHT_SLOW), 6000);
+    const slow = setTimeout(() => mine === asked.current && setFindNote(HEIGHT_SLOW), 6000);
     try {
       const height = browserHeight();
       const got = await horizon(lat, lon, AZ, height, picked?.ele ?? (await height(lat, lon, 14)));
@@ -57,8 +57,10 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
   }
 
   async function show(f: Found, remember = true) {
+    // 높이를 받지 못하면 다시 누를 수 있게 목록을 남긴다
+    if (!(await compute(f.name, f.lat, f.lon, f))) return;
     setResults([]);
-    if ((await compute(f.name, f.lat, f.lon, f)) && remember) {
+    if (remember) {
       let list: Found[] = [];
       try { list = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); } catch {}
       keep([f, ...list.filter((x) => x.lat !== f.lat || x.lon !== f.lon)].slice(0, 5));
@@ -102,7 +104,7 @@ export default function Viewer({ spot: first, date }: { spot?: Spot; date: strin
       if (mine !== asked.current) return;
       if (!inKorea(coords.latitude, coords.longitude)) return setFindNote(ABROAD);
       compute("지금 내 위치", coords.latitude, coords.longitude);
-    }, () => setFindNote(LOCATION_DENIED), { timeout: 15_000 });
+    }, () => mine === asked.current && setFindNote(LOCATION_DENIED), { timeout: 15_000 });
   }
 
   const finder = (

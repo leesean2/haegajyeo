@@ -206,6 +206,13 @@ test("산꼭대기 높이를 알면 그 높이에서 본다", async () => {
   assert.ok(top[0].deg < low[0].deg);
 });
 
+test("높은 산에서는 60km 밖의 땅도 바다로 세지 않는다", async () => {
+  const far = async (_lat: number, lon: number) => (lon < 126 ? 50 : -20); // 서쪽으로 90km부터 땅
+  assert.notEqual(kind((await horizon(36, 127, [270], far, 1900))[0]), "바다");
+  assert.equal(kind((await horizon(36, 127, [270], far, 5))[0]), "바다");
+  assert.equal(kind((await horizon(36, 127, [270], async () => -20, 1900))[0]), "바다");
+});
+
 test("지금 해와 지는 자리를 한 화면에 담는다", () => {
   const x = (f: ReturnType<typeof frame>, set: number, back = 0) => 400 / 2 + (((set - f.center + 540) % 360) - 180 - back) * (400 / f.span);
   // 겨울 정오, 해 지기 1시간 전, 여름 아침. 지는 자리는 늘 오른쪽 끝 70px 안쪽이다.

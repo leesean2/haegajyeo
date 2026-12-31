@@ -142,6 +142,6 @@ AI 문장과 지형 계산을 견주어야만 보이는 사실이라, 첫 화면
 ## 계산
 
 - 해의 위치: `lib/sun.ts` (NOAA 근사식)
-- 지평선: `lib/terrain.ts`. 사방 360도를 1도씩, 60km까지 높이를 읽고 지구 곡률과 대기 굴절을 뺍니다. 높이는 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)(Mapzen, AWS).
+- 지평선: `lib/terrain.ts`. 사방 360도를 1도씩, 60km까지(높은 산에서는 바다 수평선이 보이는 거리까지) 높이를 읽고 지구 곡률과 대기 굴절을 뺍니다. 높이는 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)(Mapzen, AWS).
 - 장소 좌표: © OpenStreetMap 기여자
 - 한계: 작은 바위, 건물, 나무, 구름은 반영되지 않습니다.

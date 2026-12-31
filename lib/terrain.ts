@@ -25,12 +25,13 @@ export async function horizon(lat: number, lon: number, azimuths: number[], heig
   const ds: number[] = [];
   for (let d = 300; d < 2000; d += 100) ds.push(d);
   for (let d = 2000; d < 12000; d += 300) ds.push(d);
-  for (let d = 12000; d <= 60000; d += 1000) ds.push(d);
+  // 높은 산에서는 60km보다 멀리 보인다. 바다 수평선까지 봐야 먼 땅을 바다로 잘못 세지 않는다
+  for (let d = 12000; d <= Math.max(60000, Math.sqrt((2 * R * eye) / 0.87)); d += 1000) ds.push(d);
   const out: Point[] = [];
   for (const az of azimuths) {
     let best = { deg: -Math.acos(R / (R + eye)) / rad, km: 0, m: 0 }; // 바다 수평선
     for (const d of ds) {
-      const h = await height(lat + (d * Math.cos(az * rad)) / 111320, lon + (d * Math.sin(az * rad)) / (111320 * Math.cos(lat * rad)), d < 12000 ? 11 : 9);
+      const h = await height(lat + (d * Math.cos(az * rad)) / 111320, lon + (d * Math.sin(az * rad)) / (111320 * Math.cos(lat * rad)), d < 12000 ? 11 : d <= 60000 ? 9 : 7);
       if (h <= 2) continue;
       const deg = Math.atan((h - eye) / d - (d * 0.87) / (2 * R)) / rad; // 0.87: 지구 곡률에서 대기 굴절을 뺀 몫
       if (deg > best.deg) best = { deg, km: d / 1000, m: h };

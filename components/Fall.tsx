@@ -34,7 +34,7 @@ export default function Fall({ date, places, source }: { date: string; places: S
   const low = useRef<HTMLDivElement>(null);
   const scene = useRef({ fall() {}, grab(_y: number) {}, drag(_y: number) {} });
 
-  useEffect(() => { try { setGoing(JSON.parse(localStorage.getItem(GOING) ?? "null")); } catch {} }, []);
+  useEffect(() => { try { setGoing(JSON.parse(localStorage.getItem(GOING) ?? "null")); } catch {} }, [now.day]);
 
   useEffect(() => {
     const c = canvas.current!, x = c.getContext("2d")!;
