@@ -37,6 +37,40 @@ https://leesean2.github.io/haegajyeo/
 
 화면의 장소, 질문, 카테고리에는 각각 GenRank.com 페이지 링크가 있습니다.
 
+### API 응답이 화면이 되는 길
+
+아래는 [`scripts/sync.ts`](scripts/sync.ts), [`lib/data.ts`](lib/data.ts), [`components/Talk.tsx`](components/Talk.tsx)에서 몇 줄을 골라 줄인 것입니다.
+
+```ts
+// scripts/sync.ts: 응답에서 노을을 말한 줄과 장소를 골라 data/answers.json에 저장
+r = await get<Result>(`/questions/${q}/results`, { week: w }, true);
+const lines = x.response_text.split("\n").filter((l) => SUNSET.test(l));
+if (line) claims.push({ place: p.id, q, w, m: names[x.model_id], line: quote(line) });
+await save({ at, weeks, questions, categories, total, mentioned, seasonal: turning, claims });
+
+// lib/data.ts: 저장한 문장마다 그 주에 바다로 진 날을 지형으로 계산
+export const claims = answers.claims.map((c) => ({ ...c, sea: seaInWeek(c.w, p.lat, p.lon, profile(p.id)) }));
+export const places = all.filter((p) => answers.claims.some((c) => c.place === p.id));   // 화면의 장소 목록
+
+// components/Talk.tsx: AI 이름, 측정 주, 답 문장을 화면에 표시
+<p><b>{c.m}</b> · {c.w} 주 측정</p>
+<blockquote>{c.line}</blockquote>
+```
+
+새 주 측정은 예약 작업 [`.github/workflows/sync.yml`](.github/workflows/sync.yml)이 받습니다. 아래는 그 파일을 줄인 것입니다.
+
+```yaml
+on:
+  schedule:
+    - cron: "0 1 * * 2"        # 화요일 10:00 KST
+steps:
+  - run: npm run sync          # GenRank.com에서 새 주의 답을 받아 data/answers.json에 저장
+    continue-on-error: true    # 받지 못한 날도 자료에 적어 화면에서 알린다
+  - run: npm test              # 새 자료가 화면을 깨뜨리면 배포하지 않는다
+  - run: npm run build
+  - run: git add data && git commit -m "주간 측정 자료 갱신" && git push
+```
+
 ## 실행
 
 ```
@@ -117,6 +151,16 @@ try {
 } catch {
   if (mine === asked.current) setFindNote(SEARCH_FAILED);                                 // 검색이 되지 않습니다
 } finally { clearTimeout(slow); }
+```
+
+위의 말이 화면에 나오는 자리입니다.
+
+```tsx
+<p className="meta status" role="status">{findNote}</p>   // components/Viewer.tsx: 장소 검색, 높이 자료, 위치
+<p className="status" role="status">{skyNote}</p>         // components/Scene.tsx: 나침반
+{answers.failed && <p className="warn">{answers.failed}에 AI 답을 새로 받지 못해 지난 자료를 보여 줍니다.</p>}   // app/layout.tsx
+{sea.length ? <ul>…</ul> : <p>{late ? "내일" : "오늘"}은 한 곳도 없습니다.</p>}   // components/Today.tsx
+{!claims.length && <p className="meta">받아 둔 주에는 이곳의 노을을 말한 답이 없습니다.</p>}   // app/p/[id]/page.tsx
 ```
 
 ## 자료에서 찾은 것
